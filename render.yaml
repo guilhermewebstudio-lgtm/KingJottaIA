@@ -1,0 +1,28 @@
+# Blueprint do Render: cria o serviço com um disco persistente para a base de dados SQLite.
+# Atenção: discos persistentes e serviços sempre ligados exigem um plano pago (starter ou acima).
+services:
+  - type: web
+    runtime: node
+    name: kingjottaia
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_PATH
+        value: /var/data/kingja.db
+      # Token para criar o PRIMEIRO administrador em /setup. Gerado pelo Render (ver em Environment).
+      - key: SETUP_TOKEN
+        generateValue: true
+      # URL público do serviço (usado nos links de recuperação de password). Preenche depois do 1.º deploy.
+      - key: APP_URL
+        sync: false
+      # Resultados automáticos da BetMind: cola o wss:// completo (com a chave, se for no URL).
+      - key: BETMIND_WS_URL
+        sync: false
+    disk:
+      name: kingja-data
+      mountPath: /var/data
+      sizeGB: 1

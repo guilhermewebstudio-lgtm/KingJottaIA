@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="KingJA">
+  <defs>
+  <linearGradient id="s-g" x1="12" y1="8" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#ffc58a"/>
+    <stop offset="0.5" stop-color="#ff7a1a"/>
+    <stop offset="1" stop-color="#c9ccd3"/>
+  </linearGradient></defs>
+  <g>
+  <path d="M8 47 L11 19 L23.5 31 L32 13 L40.5 31 L53 19 L56 47 Z" fill="url(#s-g)" fill-opacity="0.16" stroke="url(#s-g)" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="9" y="51" width="46" height="5.5" rx="2.75" fill="url(#s-g)"/>
+  <g stroke="url(#s-g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M22 47 V41 L27 36"/>
+    <path d="M42 47 V41 L37 36"/>
+    <path d="M32 47 V38"/>
+  </g>
+  <g fill="url(#s-g)">
+    <circle cx="11" cy="19" r="3.6"/><circle cx="32" cy="13" r="3.6"/><circle cx="53" cy="19" r="3.6"/>
+    <circle cx="27" cy="35" r="2"/><circle cx="37" cy="35" r="2"/><circle cx="32" cy="36.5" r="2"/>
+  </g></g>
+</svg>
