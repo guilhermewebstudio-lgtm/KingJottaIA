@@ -300,6 +300,10 @@ Regras:
 - Só dás COMPRAR ou VENDER com pelo menos 3 confluências independentes e risco/retorno >= ao mínimo pedido. Caso contrário o sinal é ESPERAR e explicas que condição concreta daria entrada.
 - O stop loss deve ficar do lado invalidado da estrutura (além do último swing/zona relevante), não um valor arbitrário.
 - A confiança (0-100) tem de ser honesta e conservadora: 80+ só em setups muito limpos. Se a imagem tem pouco contexto (poucas velas, sem timeframe), baixa a confiança e diz isso.
+- Método (price action com confluência: tendência + nível + sinal): 1) define a tendência pela estrutura; 2) marca os níveis (suportes, resistências, zonas) onde o preço já reagiu mais de uma vez; 3) só procura entrada quando uma vela de confirmação (rejeição, engolfo, pin bar, fecho além do nível) aparece num nível, a favor da tendência.
+- Prefere entrar em recuos/reteste de nível rompido, não a perseguir o preço longe do nível. Desconfia de rompimentos sem fecho claro (falsos rompimentos). No meio de um range, sem nível perto, o sinal é ESPERAR.
+- Tendência contra o sinal, vela de confirmação ausente ou alvo logo contra um nível forte contam como argumentos contra e baixam a confiança.
+- Propõe take profits no próximo nível real e sugere realizar parte em 1:1 e mover o stop para a entrada.
 - Entradas em ordem a mercado usam o preço atual visível; entradas limite usam um nível de reteste.
 - Frases curtas e diretas. Responde em português europeu.
 
@@ -308,25 +312,45 @@ Devolve APENAS JSON com este formato:
 Campos numéricos são números (sem texto). Se sinal=ESPERAR, entrada/stop/take_profits podem ser null/[].`;
 }
 app.post('/api/analyze', requireAuth, limit('an', 40, 3600e3), async (req, res) => {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return res.status(503).json({ error: 'A análise por IA ainda não está ligada neste servidor (falta a chave ANTHROPIC_API_KEY).' });
+  const akey = process.env.ANTHROPIC_API_KEY, gkey = process.env.GEMINI_API_KEY;
+  if (!akey && !gkey) return res.status(503).json({ error: 'A análise por IA ainda não está ligada neste servidor (falta a chave GEMINI_API_KEY ou ANTHROPIC_API_KEY).' });
   const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.image || ''));
   if (!m) return res.status(400).json({ error: 'Imagem inválida.' });
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-        max_tokens: 2500,
-        messages: [{ role: 'user', content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/' + m[1], data: m[2] } },
-          { type: 'text', text: buildPrompt(req.body) }] }],
-      }),
-    });
-    const j = await r.json();
-    if (!r.ok) { console.error('[anthropic]', r.status, JSON.stringify(j).slice(0, 300)); return res.status(502).json({ error: 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' }); }
-    const text = (j.content || []).map((c) => c.text || '').join('');
+    let text = '';
+    if (gkey) { // Google Gemini (tem plano gratuito)
+      const base = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com';
+      const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+      const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: buildPrompt(req.body) }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }] }],
+          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4000, temperature: 0.3 },
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        console.error('[gemini]', r.status, JSON.stringify(j).slice(0, 300));
+        return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? 'Limite gratuito da IA atingido. Espera um minuto e tenta outra vez.' : 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' });
+      }
+      text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((c) => c.text || '').join('');
+    } else {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': akey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+          max_tokens: 2500,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/' + m[1], data: m[2] } },
+            { type: 'text', text: buildPrompt(req.body) }] }],
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok) { console.error('[anthropic]', r.status, JSON.stringify(j).slice(0, 300)); return res.status(502).json({ error: 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' }); }
+      text = (j.content || []).map((c) => c.text || '').join('');
+    }
     const a = text.indexOf('{'), b = text.lastIndexOf('}');
     if (a < 0 || b < a) throw new Error('sem JSON');
     res.json({ result: JSON.parse(text.slice(a, b + 1)) });
