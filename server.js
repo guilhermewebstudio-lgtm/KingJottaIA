@@ -311,7 +311,7 @@ Devolve APENAS JSON com este formato:
 {"legivel":true,"problema_imagem":null,"ativo":"","timeframe":"","preco_atual":0,"sinal":"COMPRAR|VENDER|ESPERAR","confianca":0,"tipo_entrada":"mercado|limite|nenhuma","entrada":null,"stop_loss":null,"take_profits":[],"risco_retorno":null,"tendencia":"","estrutura":"","suportes":[],"resistencias":[],"padroes":[],"indicadores":[],"confluencias":[],"contra":[],"invalidacao":"","resumo":"","o_que_esperar":""}
 Campos numéricos são números (sem texto). Se sinal=ESPERAR, entrada/stop/take_profits podem ser null/[].`;
 }
-app.post('/api/analyze', requireAuth, limit('an', 40, 3600e3), async (req, res) => {
+app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res) => {
   const akey = process.env.ANTHROPIC_API_KEY, gkey = process.env.GEMINI_API_KEY;
   if (!akey && !gkey) return res.status(503).json({ error: 'A análise por IA ainda não está ligada neste servidor (falta a chave GEMINI_API_KEY ou ANTHROPIC_API_KEY).' });
   const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.image || ''));
@@ -320,18 +320,23 @@ app.post('/api/analyze', requireAuth, limit('an', 40, 3600e3), async (req, res) 
     let text = '';
     if (gkey) { // Google Gemini (tem plano gratuito)
       const base = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com';
-      const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-      const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: buildPrompt(req.body) }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }] }],
-          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4000, temperature: 0.3 },
-        }),
+      // os limites gratuitos são por modelo: se um esgotar, tenta o seguinte
+      const models = [process.env.GEMINI_MODEL || 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
+      const body = JSON.stringify({
+        contents: [{ parts: [{ text: buildPrompt(req.body) }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4000, temperature: 0.3 },
       });
-      const j = await r.json();
+      let r, j;
+      for (const model of models) {
+        r = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST', headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' }, body,
+        });
+        j = await r.json();
+        if (r.ok) break;
+        console.error('[gemini]', model, r.status, JSON.stringify(j).slice(0, 200));
+        if (![429, 503, 404].includes(r.status)) break;
+      }
       if (!r.ok) {
-        console.error('[gemini]', r.status, JSON.stringify(j).slice(0, 300));
         return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? 'Limite gratuito da IA atingido. Espera um minuto e tenta outra vez.' : 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' });
       }
       text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((c) => c.text || '').join('');
