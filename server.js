@@ -1,0 +1,352 @@
+const express = require('express');
+const Database = require('better-sqlite3');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const path = require('path');
+const fs = require('fs');
+const { sendMail, resetEmail } = require('./mailer');
+
+const PORT = +process.env.PORT || 3000;
+const PROD = process.env.NODE_ENV === 'production';
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const BASE_URL = (process.env.BASE_URL || '').replace(/\/$/, '');
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const RESET_MINUTES = 60;
+const SESSION_DAYS = 30;
+const COOKIE = 'kj_sid';
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new Database(path.join(DATA_DIR, 'kj.db'));
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+db.exec(`
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, pass_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user', created_at INTEGER NOT NULL, last_login INTEGER);
+CREATE TABLE IF NOT EXISTS sessions(
+  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, ua TEXT);
+CREATE TABLE IF NOT EXISTS resets(
+  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS settings(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS trades(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  t INTEGER NOT NULL, asset TEXT, side TEXT, stake REAL, pnl REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS analyses(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  t INTEGER NOT NULL, r TEXT NOT NULL, thumb TEXT);
+CREATE INDEX IF NOT EXISTS ix_trades ON trades(user_id,t);
+CREATE INDEX IF NOT EXISTS ix_an ON analyses(user_id,t);
+`);
+
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const now = () => Date.now();
+// hash falso para gastar o mesmo tempo quando o email não existe (evita enumeração por tempo)
+const DUMMY = bcrypt.hashSync('dummy-password-for-timing', 12);
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  });
+  if (PROD) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+app.use(express.json({ limit: '9mb' }));
+
+/* ---------- utilidades ---------- */
+function parseCookies(req) {
+  const o = {};
+  (req.headers.cookie || '').split(';').forEach((p) => {
+    const i = p.indexOf('=');
+    if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  });
+  return o;
+}
+function setSessionCookie(res, token) {
+  const parts = [`${COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${SESSION_DAYS * 86400}`];
+  if (PROD) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+function clearSessionCookie(res) {
+  res.append('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${PROD ? '; Secure' : ''}`);
+}
+function createSession(res, userId, req) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  db.prepare('INSERT INTO sessions(id,user_id,created_at,expires_at,ua) VALUES(?,?,?,?,?)').run(
+    sha(token), userId, now(), now() + SESSION_DAYS * 864e5, String(req.headers['user-agent'] || '').slice(0, 200));
+  setSessionCookie(res, token);
+}
+function userFromReq(req) {
+  const tok = parseCookies(req)[COOKIE];
+  if (!tok) return null;
+  const row = db.prepare(
+    'SELECT u.id,u.email,u.name,u.role,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=?').get(sha(tok));
+  if (!row) return null;
+  if (row.expires_at < now()) {
+    db.prepare('DELETE FROM sessions WHERE id=?').run(sha(tok));
+    return null;
+  }
+  return row;
+}
+const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+const requireAuth = (req, res, next) => {
+  const u = userFromReq(req);
+  if (!u) return res.status(401).json({ error: 'Sessão expirada. Entra outra vez.' });
+  req.user = u;
+  next();
+};
+// POST/PUT/DELETE só com JSON e da mesma origem (proteção CSRF)
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+    const origin = req.headers.origin;
+    if (origin) {
+      let ok = false;
+      try { ok = new URL(origin).host === req.headers.host; } catch (e) {}
+      if (!ok) return res.status(403).json({ error: 'Origem não permitida.' });
+    }
+    if (req.method !== 'DELETE' && !/^application\/json/i.test(req.headers['content-type'] || ''))
+      return res.status(415).json({ error: 'Pedido inválido.' });
+  }
+  next();
+});
+
+// limitador simples em memória, por IP + rota
+const buckets = new Map();
+function limit(name, max, windowMs) {
+  return (req, res, next) => {
+    const k = name + '|' + req.ip;
+    const t = now();
+    let b = buckets.get(k);
+    if (!b || b.reset < t) b = { n: 0, reset: t + windowMs };
+    b.n++;
+    buckets.set(k, b);
+    if (b.n > max) {
+      res.set('Retry-After', String(Math.ceil((b.reset - t) / 1000)));
+      return res.status(429).json({ error: 'Demasiadas tentativas. Espera uns minutos e tenta outra vez.' });
+    }
+    next();
+  };
+}
+setInterval(() => { const t = now(); for (const [k, b] of buckets) if (b.reset < t) buckets.delete(k); db.prepare('DELETE FROM sessions WHERE expires_at<?').run(t); db.prepare('DELETE FROM resets WHERE expires_at<?').run(t); }, 600000).unref();
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function checkPassword(p) {
+  if (typeof p !== 'string' || p.length < 8) return 'A password precisa de pelo menos 8 caracteres.';
+  if (Buffer.byteLength(p) > 72) return 'A password é demasiado longa (máximo 72 caracteres).';
+  if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return 'Usa letras e pelo menos um número.';
+  return null;
+}
+const baseUrl = (req) => BASE_URL || `${req.protocol}://${req.get('host')}`;
+
+/* ---------- autenticação ---------- */
+app.post('/api/register', limit('reg', 8, 3600e3), async (req, res) => {
+  const name = String(req.body.name || '').trim().replace(/\s+/g, ' ');
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = req.body.password;
+  if (name.length < 2 || name.length > 40) return res.status(400).json({ error: 'Escreve o teu nome (2 a 40 letras).', field: 'name' });
+  if (!EMAIL_RE.test(email) || email.length > 120) return res.status(400).json({ error: 'Este email não parece válido.', field: 'email' });
+  const pe = checkPassword(password);
+  if (pe) return res.status(400).json({ error: pe, field: 'password' });
+  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email))
+    return res.status(409).json({ error: 'Já existe uma conta com este email. Tenta entrar.', field: 'email' });
+  const hash = await bcrypt.hash(password, 12);
+  const isFirst = db.prepare('SELECT COUNT(*) c FROM users').get().c === 0;
+  const role = isFirst || (ADMIN_EMAIL && email === ADMIN_EMAIL) ? 'admin' : 'user';
+  const info = db.prepare('INSERT INTO users(email,name,pass_hash,role,created_at,last_login) VALUES(?,?,?,?,?,?)').run(email, name, hash, role, now(), now());
+  createSession(res, info.lastInsertRowid, req);
+  res.json({ user: { id: info.lastInsertRowid, email, name, role } });
+});
+
+app.post('/api/login', limit('login', 12, 15 * 60e3), async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  const u = db.prepare('SELECT * FROM users WHERE email=?').get(email);
+  const ok = await bcrypt.compare(password.slice(0, 200), u ? u.pass_hash : DUMMY);
+  if (!u || !ok) return res.status(401).json({ error: 'Email ou password incorretos.' });
+  db.prepare('UPDATE users SET last_login=? WHERE id=?').run(now(), u.id);
+  createSession(res, u.id, req);
+  res.json({ user: publicUser(u) });
+});
+
+app.post('/api/logout', (req, res) => {
+  const tok = parseCookies(req)[COOKIE];
+  if (tok) db.prepare('DELETE FROM sessions WHERE id=?').run(sha(tok));
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+app.post('/api/logout-all', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM sessions WHERE user_id=?').run(req.user.id);
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+app.get('/api/me', (req, res) => {
+  const u = userFromReq(req);
+  if (!u) return res.status(401).json({ error: 'Sem sessão.' });
+  res.json({ user: publicUser(u) });
+});
+
+// Pede o email de redefinição. Responde sempre o mesmo, exista a conta ou não.
+app.post('/api/forgot', limit('forgot', 5, 3600e3), (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  res.json({ ok: true });
+  if (!EMAIL_RE.test(email)) return;
+  const u = db.prepare('SELECT id,name,email FROM users WHERE email=?').get(email);
+  if (!u) return;
+  const token = crypto.randomBytes(32).toString('base64url');
+  db.prepare('DELETE FROM resets WHERE user_id=?').run(u.id);
+  db.prepare('INSERT INTO resets(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token), u.id, now() + RESET_MINUTES * 60e3);
+  const link = `${baseUrl(req)}/reset?token=${token}`;
+  const mail = resetEmail({ name: u.name, link, minutes: RESET_MINUTES });
+  sendMail({ to: u.email, ...mail }).catch((e) => console.error('[email] falhou:', e.message));
+});
+
+app.post('/api/reset', limit('reset', 10, 3600e3), async (req, res) => {
+  const token = String(req.body.token || '');
+  const pe = checkPassword(req.body.password);
+  if (pe) return res.status(400).json({ error: pe });
+  const row = db.prepare('SELECT * FROM resets WHERE token_hash=?').get(sha(token));
+  if (!row || row.expires_at < now()) return res.status(400).json({ error: 'Este link expirou ou já foi usado. Pede um novo.', expired: true });
+  const hash = await bcrypt.hash(req.body.password, 12);
+  db.transaction(() => {
+    db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(hash, row.user_id);
+    db.prepare('DELETE FROM resets WHERE user_id=?').run(row.user_id);
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.user_id); // termina todas as sessões antigas
+  })();
+  res.json({ ok: true });
+});
+
+app.post('/api/password', requireAuth, limit('pw', 10, 3600e3), async (req, res) => {
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);
+  if (!(await bcrypt.compare(String(req.body.current || '').slice(0, 200), u.pass_hash))) return res.status(400).json({ error: 'A password atual está errada.' });
+  const pe = checkPassword(req.body.next);
+  if (pe) return res.status(400).json({ error: pe });
+  const hash = await bcrypt.hash(req.body.next, 12);
+  const keep = sha(parseCookies(req)[COOKIE]);
+  db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(hash, u.id);
+  db.prepare('DELETE FROM sessions WHERE user_id=? AND id<>?').run(u.id, keep);
+  res.json({ ok: true });
+});
+
+app.put('/api/profile', requireAuth, (req, res) => {
+  const name = String(req.body.name || '').trim().replace(/\s+/g, ' ');
+  if (name.length < 2 || name.length > 40) return res.status(400).json({ error: 'O nome precisa de 2 a 40 letras.' });
+  db.prepare('UPDATE users SET name=? WHERE id=?').run(name, req.user.id);
+  res.json({ user: { ...publicUser(req.user), name } });
+});
+
+/* ---------- dados do utilizador ---------- */
+app.get('/api/settings', requireAuth, (req, res) => {
+  const r = db.prepare('SELECT json FROM settings WHERE user_id=?').get(req.user.id);
+  res.json({ settings: r ? JSON.parse(r.json) : null });
+});
+app.put('/api/settings', requireAuth, (req, res) => {
+  const s = req.body || {};
+  const o = { initial: +s.initial, sym: String(s.sym || '€').slice(0, 5), risk: +s.risk, stop: +s.stop || 0, target: +s.target || 0 };
+  if (!(o.initial > 0) || !(o.risk > 0 && o.risk <= 100)) return res.status(400).json({ error: 'Valores inválidos.' });
+  db.prepare('INSERT INTO settings(user_id,json) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET json=excluded.json').run(req.user.id, JSON.stringify(o));
+  res.json({ settings: o });
+});
+app.get('/api/trades', requireAuth, (req, res) => {
+  res.json({ trades: db.prepare('SELECT id,t,asset,side,stake,pnl FROM trades WHERE user_id=? ORDER BY t DESC LIMIT 500').all(req.user.id) });
+});
+app.post('/api/trades', requireAuth, (req, res) => {
+  const pnl = +req.body.pnl;
+  if (!isFinite(pnl)) return res.status(400).json({ error: 'Resultado inválido.' });
+  const info = db.prepare('INSERT INTO trades(user_id,t,asset,side,stake,pnl) VALUES(?,?,?,?,?,?)').run(
+    req.user.id, now(), String(req.body.asset || '').slice(0, 20), req.body.side === 'sell' ? 'sell' : 'buy', +req.body.stake || 0, pnl);
+  res.json({ id: info.lastInsertRowid });
+});
+app.delete('/api/trades/:id', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM trades WHERE id=? AND user_id=?').run(+req.params.id, req.user.id);
+  res.json({ ok: true });
+});
+app.get('/api/analyses', requireAuth, (req, res) => {
+  const rows = db.prepare('SELECT id,t,r,thumb FROM analyses WHERE user_id=? ORDER BY t DESC LIMIT 30').all(req.user.id);
+  res.json({ analyses: rows.map((x) => ({ id: x.id, t: x.t, r: JSON.parse(x.r), thumb: x.thumb })) });
+});
+app.post('/api/analyses', requireAuth, (req, res) => {
+  const thumb = typeof req.body.thumb === 'string' && req.body.thumb.startsWith('data:image/') && req.body.thumb.length < 60000 ? req.body.thumb : null;
+  const info = db.prepare('INSERT INTO analyses(user_id,t,r,thumb) VALUES(?,?,?,?)').run(req.user.id, now(), JSON.stringify(req.body.r || {}), thumb);
+  db.prepare('DELETE FROM analyses WHERE user_id=? AND id NOT IN (SELECT id FROM analyses WHERE user_id=? ORDER BY t DESC LIMIT 30)').run(req.user.id, req.user.id);
+  res.json({ id: info.lastInsertRowid });
+});
+app.delete('/api/analyses/:id', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM analyses WHERE id=? AND user_id=?').run(+req.params.id, req.user.id);
+  res.json({ ok: true });
+});
+
+/* ---------- análise por IA (precisa de ANTHROPIC_API_KEY) ---------- */
+function buildPrompt(o) {
+  const st = { scalp: 'scalping (operações de minutos)', day: 'day trade (operações de horas, dentro do dia)', swing: 'swing trade (operações de dias)' }[o.style] || 'day trade';
+  const clean = (s) => String(s || 'n/d').replace(/["\n\r]/g, ' ').slice(0, 30);
+  return `És um analista técnico profissional de mercados financeiros (forex, cripto, índices, ações). Analisa a imagem de gráfico fornecida e devolve um plano de trade rigoroso.
+
+Contexto dado pelo utilizador (pode estar vazio): ativo="${clean(o.asset)}", timeframe="${clean(o.tf)}", estilo=${st}, risco/retorno mínimo=${[1.5, 2, 3].includes(+o.rr) ? +o.rr : 2}.
+
+Regras:
+- Lê os preços SÓ a partir do eixo de preços e das etiquetas visíveis na imagem. Nunca inventes valores. Se o eixo não for legível, devolve legivel=false.
+- Analisa: estrutura de mercado (HH/HL/LH/LL, BOS/CHoCH), tendência, suportes e resistências, zonas de oferta/procura, padrões de velas e de preço, e qualquer indicador visível (médias móveis, RSI, MACD, volume, Bollinger, etc.).
+- Só dás COMPRAR ou VENDER com pelo menos 3 confluências independentes e risco/retorno >= ao mínimo pedido. Caso contrário o sinal é ESPERAR e explicas que condição concreta daria entrada.
+- O stop loss deve ficar do lado invalidado da estrutura (além do último swing/zona relevante), não um valor arbitrário.
+- A confiança (0-100) tem de ser honesta e conservadora: 80+ só em setups muito limpos. Se a imagem tem pouco contexto (poucas velas, sem timeframe), baixa a confiança e diz isso.
+- Entradas em ordem a mercado usam o preço atual visível; entradas limite usam um nível de reteste.
+- Frases curtas e diretas. Responde em português europeu.
+
+Devolve APENAS JSON com este formato:
+{"legivel":true,"problema_imagem":null,"ativo":"","timeframe":"","preco_atual":0,"sinal":"COMPRAR|VENDER|ESPERAR","confianca":0,"tipo_entrada":"mercado|limite|nenhuma","entrada":null,"stop_loss":null,"take_profits":[],"risco_retorno":null,"tendencia":"","estrutura":"","suportes":[],"resistencias":[],"padroes":[],"indicadores":[],"confluencias":[],"contra":[],"invalidacao":"","resumo":"","o_que_esperar":""}
+Campos numéricos são números (sem texto). Se sinal=ESPERAR, entrada/stop/take_profits podem ser null/[].`;
+}
+app.post('/api/analyze', requireAuth, limit('an', 40, 3600e3), async (req, res) => {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return res.status(503).json({ error: 'A análise por IA ainda não está ligada neste servidor (falta a chave ANTHROPIC_API_KEY).' });
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.image || ''));
+  if (!m) return res.status(400).json({ error: 'Imagem inválida.' });
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+        max_tokens: 2500,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/' + m[1], data: m[2] } },
+          { type: 'text', text: buildPrompt(req.body) }] }],
+      }),
+    });
+    const j = await r.json();
+    if (!r.ok) { console.error('[anthropic]', r.status, JSON.stringify(j).slice(0, 300)); return res.status(502).json({ error: 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' }); }
+    const text = (j.content || []).map((c) => c.text || '').join('');
+    const a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if (a < 0 || b < a) throw new Error('sem JSON');
+    res.json({ result: JSON.parse(text.slice(a, b + 1)) });
+  } catch (e) {
+    console.error('[analyze]', e.message);
+    res.status(502).json({ error: 'Não consegui ler a resposta da IA. Tenta outra vez.' });
+  }
+});
+
+/* ---------- páginas ---------- */
+const PUB = path.join(__dirname, 'public');
+app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/', (req, res) => (userFromReq(req) ? res.redirect('/app') : res.sendFile(path.join(PUB, 'auth.html'))));
+app.get('/reset', (req, res) => res.sendFile(path.join(PUB, 'auth.html')));
+app.get('/app', (req, res) => (userFromReq(req) ? res.sendFile(path.join(PUB, 'app.html')) : res.redirect('/')));
+app.use(express.static(PUB, { index: false, maxAge: PROD ? '1h' : 0 }));
+app.use('/api', (req, res) => res.status(404).json({ error: 'Não encontrado.' }));
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'Imagem demasiado grande.' });
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Pedido inválido.' });
+  console.error(err);
+  res.status(500).json({ error: 'Erro no servidor.' });
+});
+
+app.listen(PORT, () => console.log(`KING JOTTA I.A a correr em http://localhost:${PORT}`));

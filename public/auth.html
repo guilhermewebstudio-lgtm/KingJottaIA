@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>KING JOTTA I.A · Entrar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body class="auth">
+<canvas id="bg"></canvas><div class="veil"></div>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="crownbig" id="heroCrown"></div>
+    <div class="bname">KING JOTTA <b>I.A</b></div>
+    <h1 style="margin-top:14px">Lê o gráfico.<br><span>Decide com disciplina.</span></h1>
+    <p class="lead">Envia a print do teu gráfico e recebe entrada, stop loss e alvos com as razões por trás. Gere a banca, guarda o histórico e arrisca sempre a percentagem certa.</p>
+    <div class="feat">
+      <div><i>📈</i><span><b>Análise por IA em segundos</b>Estrutura, suportes, resistências e confluências</span></div>
+      <div><i>💰</i><span><b>Gestão de banca profissional</b>Risco por trade, stop e meta diária</span></div>
+      <div><i>🔒</i><span><b>Conta segura</b>Password protegida e redefinição por email</span></div>
+    </div>
+    <div class="demo" aria-hidden="true">
+      <div class="h"><span>EXEMPLO ILUSTRATIVO</span><span>EURUSD · 15M</span></div>
+      <div class="sig">▲ COMPRAR</div>
+      <div class="g"><div><span>ENTRADA</span><b>1.0850</b></div><div><span>STOP</span><b>1.0820</b></div><div><span>TP1</span><b>1.0910</b></div></div>
+      <div class="bar"><i></i></div>
+      <div class="ex">Confiança de exemplo. Não é um sinal real nem aconselhamento financeiro.</div>
+    </div>
+  </section>
+
+  <section class="card" id="card">
+    <!-- entrar / criar conta -->
+    <div id="vMain" class="view on">
+      <div class="tabs" id="tabs"><div class="ind"></div><button type="button" class="on" data-t="login">Entrar</button><button type="button" data-t="register">Criar conta</button></div>
+      <div class="alert" id="msg"></div>
+
+      <form id="fLogin" novalidate>
+        <h2>Bem-vindo de volta</h2><p class="sub">Entra para ver as tuas análises e a tua banca.</p>
+        <div class="fld"><input id="lEmail" type="email" placeholder=" " autocomplete="email" inputmode="email"><label for="lEmail">Email</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg><div class="em"></div></div>
+        <div class="fld"><input id="lPass" type="password" placeholder=" " autocomplete="current-password"><label for="lPass">Password</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><button type="button" class="eye" data-eye="lPass">VER</button><div class="em"></div></div>
+        <div class="row"><span style="color:var(--mu)">Sessão guardada 30 dias</span><button type="button" class="lnk" id="toForgot">Esqueci a password</button></div>
+        <button class="btn" id="bLogin">ENTRAR</button>
+      </form>
+
+      <form id="fReg" novalidate hidden>
+        <h2>Cria a tua conta</h2><p class="sub">Demora menos de um minuto.</p>
+        <div class="fld"><input id="rName" type="text" placeholder=" " autocomplete="name" maxlength="40"><label for="rName">Nome</label>
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><div class="em"></div></div>
+        <div class="fld"><input id="rEmail" type="email" placeholder=" " autocomplete="email" inputmode="email"><label for="rEmail">Email</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg><div class="em"></div></div>
+        <div class="fld"><input id="rPass" type="password" placeholder=" " autocomplete="new-password"><label for="rPass">Password</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><button type="button" class="eye" data-eye="rPass">VER</button><div class="em"></div></div>
+        <div class="str" id="rStr"><i></i><i></i><i></i><i></i><span></span></div>
+        <div class="fld"><input id="rPass2" type="password" placeholder=" " autocomplete="new-password"><label for="rPass2">Repetir password</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div class="em"></div></div>
+        <button class="btn" id="bReg">CRIAR CONTA</button>
+      </form>
+    </div>
+
+    <!-- esqueci a password -->
+    <div id="vForgot" class="view">
+      <button class="lnk back" data-go="main">← Voltar</button>
+      <div id="forgotForm">
+        <h2>Redefinir password</h2><p class="sub">Escreve o email da tua conta e enviamos-te um link para escolheres uma nova password.</p>
+        <div class="alert" id="msgF"></div>
+        <form id="fForgot" novalidate>
+          <div class="fld"><input id="fEmail" type="email" placeholder=" " autocomplete="email" inputmode="email"><label for="fEmail">Email</label>
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg><div class="em"></div></div>
+          <button class="btn" id="bForgot">ENVIAR LINK</button>
+        </form>
+      </div>
+      <div id="forgotDone" class="done" hidden>
+        <span class="mail">✉️</span><h2>Verifica o teu email</h2>
+        <p>Se existir uma conta com <b id="sentTo"></b>, enviámos um link para redefinir a password. Vale 60 minutos. Vê também o spam.</p>
+        <button class="btn" data-go="main">VOLTAR A ENTRAR</button>
+      </div>
+    </div>
+
+    <!-- nova password (link do email) -->
+    <div id="vReset" class="view">
+      <h2>Escolhe a nova password</h2><p class="sub">Usa pelo menos 8 caracteres, com letras e um número.</p>
+      <div class="alert" id="msgR"></div>
+      <form id="fReset" novalidate>
+        <div class="fld"><input id="nPass" type="password" placeholder=" " autocomplete="new-password"><label for="nPass">Nova password</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><button type="button" class="eye" data-eye="nPass">VER</button><div class="em"></div></div>
+        <div class="str" id="nStr"><i></i><i></i><i></i><i></i><span></span></div>
+        <div class="fld"><input id="nPass2" type="password" placeholder=" " autocomplete="new-password"><label for="nPass2">Repetir password</label>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div class="em"></div></div>
+        <button class="btn" id="bReset">GUARDAR PASSWORD</button>
+      </form>
+    </div>
+
+    <!-- sucesso -->
+    <div id="vDone" class="view">
+      <div class="done"><svg class="bigck" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36"/><path d="M26 43l11 11 21-23"/></svg>
+        <h2 id="doneT">Tudo certo</h2><p id="doneP"></p><button class="btn" id="doneB">CONTINUAR</button></div>
+    </div>
+
+    <div class="foot">Análise gerada por IA. Pode errar e não é aconselhamento financeiro.<br>Ao criar conta aceitas usar a app de forma responsável.</div>
+  </section>
+</div>
+<div class="sw" id="sw"><div><div id="swCrown"></div><p>A ENTRAR…</p></div></div>
+<script src="/crown.js"></script>
+<script src="/auth.js"></script>
+</body>
+</html>

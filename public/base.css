@@ -1,0 +1,26 @@
+:root{color-scheme:dark;--bg:#0B0E14;--sl:#131722;--sl2:#181e2c;--ln:#212a3b;--tx:#f2f5fa;--mu:#8a95a8;--em:#00E676;--cr:#FF3B69;--am:#ffc24d;--bl:#4f8cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+[hidden]{display:none!important}
+.logo{cursor:pointer}.logo.pop svg{animation:pop .9s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.crw{overflow:visible}
+.crw .fg2{transform-origin:60px 70px;animation:flt2 3.8s var(--t,0s) ease-in-out infinite}
+@keyframes flt2{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(1.4deg)}}
+.crw .sw{transform:translateX(-40px) skewX(-20deg);animation:sw 4.2s var(--t,0s) linear infinite}
+@keyframes sw{0%{transform:translateX(-40px) skewX(-20deg)}32%,100%{transform:translateX(180px) skewX(-20deg)}}
+.crw .ha{transform-box:fill-box;transform-origin:center;opacity:.2;animation:ha 2.4s var(--t,0s) ease-in-out infinite}
+.crw .h2{animation-delay:calc(var(--t,0s) + .5s)}.crw .h3{animation-delay:calc(var(--t,0s) + 1s)}
+@keyframes ha{0%,100%{transform:scale(.8);opacity:.08}50%{transform:scale(1.35);opacity:.32}}
+.crw .sk{transform-box:fill-box;transform-origin:center;opacity:0;fill:#fff;animation:spk 2.8s calc(var(--t,0s) + var(--d,0s)) ease-in-out infinite}
+@keyframes spk{0%,100%{transform:scale(0) rotate(0);opacity:0}40%{transform:scale(1) rotate(90deg);opacity:1}70%{transform:scale(.2) rotate(180deg);opacity:0}}
+.crw.in .band{opacity:0;transform:translateY(10px);animation:bandIn .7s .15s cubic-bezier(.2,.8,.2,1) forwards}
+.crw.in .vel{opacity:0;animation:fadeIn .7s .5s forwards}
+.crw.in .spk{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);animation:spikeIn .75s calc(.4s + var(--i)*.12s) cubic-bezier(.2,1.15,.3,1) forwards}
+.crw.in .pl,.crw.in .gm{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:popIn .5s calc(1s + var(--i)*.1s) cubic-bezier(.2,1.8,.3,1) forwards}
+@keyframes bandIn{to{opacity:1;transform:none}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes spikeIn{to{transform:scaleY(1)}}
+@keyframes popIn{to{transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.4) rotate(-10deg)}60%{transform:scale(.95) rotate(5deg)}100%{transform:none}}

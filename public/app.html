@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>KING JOTTA I.A · Trading Vision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header class="hdr">
+    <div class="brand">
+      <div class="logo" id="logo"></div>
+      <div><div class="bn">KING JOTTA <b>I.A</b></div><div class="bs2">TRADING VISION</div></div>
+    </div>
+    <div class="chip" id="chip"></div>
+  </header>
+  <main>
+<section class="scr" id="s-analisar">
+      <div><div class="h1" id="hello">Olá</div><div class="sub">Mete a print do gráfico e recebe o plano de trade.</div></div>
+      <div id="notice"></div>
+      <div id="todo"></div>
+      <div id="guard"></div>
+      <div class="strip" id="strip"></div>
+      <div class="cd">
+        <div class="cd-h"><b>Análise por IA</b><span>PRINT → PLANO</span></div>
+        <div class="cd-b">
+          <div class="drop" id="drop">
+            <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#03130a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
+            <b>Larga a print do gráfico aqui</b><span>ou toca para escolher · Ctrl+V para colar</span>
+          </div>
+          <input type="file" id="file" accept="image/*" hidden>
+          <div class="imgbox" id="imgbox"><button class="rm" id="rm">Trocar</button><img id="prev" alt="Gráfico carregado"></div>
+          <div class="row2" style="margin-top:14px">
+            <div class="f"><label for="asset">Ativo (opcional)</label><input id="asset" placeholder="EURUSD, BTCUSDT…" autocomplete="off"><div class="chips" id="chAsset"></div></div>
+            <div class="f"><label for="tf">Timeframe (opcional)</label><input id="tf" placeholder="1m, 5m, 1h…" autocomplete="off"><div class="chips" id="chTf"></div></div>
+          </div>
+          <div class="row2" style="margin-top:14px">
+            <div class="f"><label>Estilo</label><div class="seg" id="segStyle"><button data-v="scalp">Scalp</button><button data-v="day" class="on">Day</button><button data-v="swing">Swing</button></div></div>
+            <div class="f"><label>R:R mínimo</label><div class="seg" id="segRR"><button data-v="1.5">1.5</button><button data-v="2" class="on">2</button><button data-v="3">3</button></div></div>
+          </div>
+          <button class="btn full" id="runBtn" style="margin-top:16px;padding:16px;font-size:15px" disabled>ANALISAR GRÁFICO</button>
+          <div class="status" id="status"></div>
+          <div class="err" id="err"></div>
+        </div>
+      </div>
+      <div id="out"></div>
+    </section>
+<section class="scr" id="s-banca">
+      <div><div class="h1">Gestão de banca</div><div class="sub">Controla o risco. Quem sobrevive, ganha.</div></div>
+      <div class="cd" id="bankHero" hidden>
+        <div class="cd-h"><b>Banca atual</b><span id="bankSub">—</span></div>
+        <div class="cd-b">
+          <div class="big-n mono" id="bankBal">—</div>
+          <div class="mono" id="bankPnl" style="margin-top:4px;font-weight:700">—</div>
+          <div style="margin-top:16px;font:500 11px 'JetBrains Mono';letter-spacing:.12em;color:var(--mu)">HOJE</div>
+          <div class="mono" id="todayPnl" style="font-size:20px;font-weight:800">—</div>
+          <div class="bar"><i id="todayBar" style="width:0"></i></div>
+          <div class="mini"><span id="stopLbl">Stop diário</span><span id="tgtLbl">Meta diária</span></div>
+          <div id="todayState" style="margin-top:12px"></div>
+        </div>
+      </div>
+      <div class="cd" id="chartCard" hidden><div class="cd-h"><b>Curva da banca</b><span id="chartSub"></span></div><div class="pad" id="chart"></div></div>
+      <div class="grid4" id="stats"></div>
+      <div class="cd">
+        <div class="cd-h"><b>Calculadora de posição</b><span>RISCO FIXO</span></div>
+        <div class="cd-b">
+          <div class="row2">
+            <div class="f"><label for="cEntry">Preço de entrada</label><input id="cEntry" type="number" inputmode="decimal" step="any" placeholder="1.0850"></div>
+            <div class="f"><label for="cStop">Preço do stop</label><input id="cStop" type="number" inputmode="decimal" step="any" placeholder="1.0820"></div>
+          </div>
+          <div id="calcOut" style="margin-top:14px"></div>
+          <button class="btn ghost full" id="calcFill" style="margin-top:12px">Usar última análise</button>
+        </div>
+      </div>
+      <div class="cd" id="setCard">
+        <div class="cd-h"><b>Definições da banca</b><span id="setHint"></span></div>
+        <div class="cd-b">
+          <div class="row2">
+            <div class="f"><label for="sInit">Banca inicial</label><input id="sInit" type="number" inputmode="decimal" step="any" placeholder="500"></div>
+            <div class="f"><label for="sSym">Moeda</label><select id="sSym"><option>€</option><option>$</option><option>USDT</option><option>R$</option></select></div>
+          </div>
+          <div class="row2" style="margin-top:12px">
+            <div class="f"><label for="sRisk">Risco por trade (%)</label><input id="sRisk" type="number" inputmode="decimal" step="any" placeholder="1"></div>
+            <div class="f"><label for="sStop">Stop diário (%)</label><input id="sStop" type="number" inputmode="decimal" step="any" placeholder="3"></div>
+          </div>
+          <div class="f" style="margin-top:12px"><label for="sTgt">Meta diária (%)</label><input id="sTgt" type="number" inputmode="decimal" step="any" placeholder="5"></div>
+          <button class="btn full" id="sSave" style="margin-top:16px">GUARDAR BANCA</button>
+        </div>
+      </div>
+      <div class="cd">
+        <div class="cd-h"><b>Trades</b><button class="btn sm" id="addTrade">+ Registar</button></div>
+        <div class="pad" id="tradeList"></div>
+      </div>
+    </section>
+<section class="scr" id="s-hist">
+      <div><div class="h1">Histórico</div><div class="sub">As tuas últimas análises. Toca para reabrir.</div></div>
+      <div class="cd"><div class="pad" id="histList"></div></div>
+    </section>
+    <section class="scr" id="s-perfil"></section>
+    <p class="legal">Análise gerada por IA a partir de uma imagem: pode errar na leitura de preços e não garante resultados. Confirma sempre os níveis no teu gráfico, usa stop loss e arrisca uma percentagem pequena da banca por operação. Não é aconselhamento financeiro.</p>
+  </main>
+  <nav><div class="navin" id="nav"></div></nav>
+</div>
+<div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="/crown.js"></script>
+<script src="/dash.js"></script>
+</body>
+</html>
