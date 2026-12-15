@@ -111,6 +111,7 @@ function render(r,imgUrl){
   S.last=r;
   const sc=el('div','sigcard '+sig);sc.append(ring(conf));
   const tx=el('div','sigtxt');tx.append(el('div','tag',[r.ativo,r.timeframe].filter(Boolean).join(' · ')||'Análise do gráfico'),el('div','big',(sig==='COMPRAR'?'▲ ':sig==='VENDER'?'▼ ':'● ')+sig));
+  if(r.estrategia_nome)tx.append(el('div','tag',r.estrategia_nome+' · '+(r.score||0)+' pts'));
   if(r.resumo)tx.append(el('p','',r.resumo));
   if(sig!=='ESPERAR'){const a=el('div','acts');
     const reg=el('button','btn sm','Registar trade');reg.onclick=()=>tradeSheet(r);

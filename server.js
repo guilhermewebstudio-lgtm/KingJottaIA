@@ -287,6 +287,8 @@ app.delete('/api/analyses/:id', requireAuth, (req, res) => {
 });
 
 /* ---------- análise por IA (precisa de ANTHROPIC_API_KEY) ---------- */
+const KJ = require('./strategies');
+const rrOf = (o) => ([1.5, 2, 3].includes(+o.rr) ? +o.rr : 2);
 function buildPrompt(o) {
   const st = { scalp: 'scalping (operações de minutos)', day: 'day trade (operações de horas, dentro do dia)', swing: 'swing trade (operações de dias)' }[o.style] || 'day trade';
   const clean = (s) => String(s || 'n/d').replace(/["\n\r]/g, ' ').slice(0, 30);
@@ -300,7 +302,10 @@ Regras:
 - Só dás COMPRAR ou VENDER com pelo menos 3 confluências independentes e risco/retorno >= ao mínimo pedido. Caso contrário o sinal é ESPERAR e explicas que condição concreta daria entrada.
 - O stop loss deve ficar do lado invalidado da estrutura (além do último swing/zona relevante), não um valor arbitrário.
 - A confiança (0-100) tem de ser honesta e conservadora: 80+ só em setups muito limpos. Se a imagem tem pouco contexto (poucas velas, sem timeframe), baixa a confiança e diz isso.
-- Método (price action com confluência: tendência + nível + sinal): 1) define a tendência pela estrutura; 2) marca os níveis (suportes, resistências, zonas) onde o preço já reagiu mais de uma vez; 3) só procura entrada quando uma vela de confirmação (rejeição, engolfo, pin bar, fecho além do nível) aparece num nível, a favor da tendência.
+- Usa SÓ as estratégias KING JOTTA abaixo. Escolhe a que melhor encaixa no gráfico (ou nenhuma) e preenche a checklist com true/false, de forma honesta: marca true apenas o que se vê claramente. O servidor calcula a pontuação e corta o sinal se as regras não passarem.
+ESTRATÉGIAS KING JOTTA:
+${KJ.promptBlock()}
+- Método geral (price action com confluência: tendência + nível + sinal): 1) define a tendência pela estrutura; 2) marca os níveis (suportes, resistências, zonas) onde o preço já reagiu mais de uma vez; 3) só procura entrada quando uma vela de confirmação (rejeição, engolfo, pin bar, fecho além do nível) aparece num nível, a favor da tendência.
 - Prefere entrar em recuos/reteste de nível rompido, não a perseguir o preço longe do nível. Desconfia de rompimentos sem fecho claro (falsos rompimentos). No meio de um range, sem nível perto, o sinal é ESPERAR.
 - Tendência contra o sinal, vela de confirmação ausente ou alvo logo contra um nível forte contam como argumentos contra e baixam a confiança.
 - Propõe take profits no próximo nível real e sugere realizar parte em 1:1 e mover o stop para a entrada.
@@ -308,7 +313,7 @@ Regras:
 - Frases curtas e diretas. Responde em português europeu.
 
 Devolve APENAS JSON com este formato:
-{"legivel":true,"problema_imagem":null,"ativo":"","timeframe":"","preco_atual":0,"sinal":"COMPRAR|VENDER|ESPERAR","confianca":0,"tipo_entrada":"mercado|limite|nenhuma","entrada":null,"stop_loss":null,"take_profits":[],"risco_retorno":null,"tendencia":"","estrutura":"","suportes":[],"resistencias":[],"padroes":[],"indicadores":[],"confluencias":[],"contra":[],"invalidacao":"","resumo":"","o_que_esperar":""}
+{"legivel":true,"problema_imagem":null,"ativo":"","timeframe":"","preco_atual":0,"sinal":"COMPRAR|VENDER|ESPERAR","confianca":0,"tipo_entrada":"mercado|limite|nenhuma","entrada":null,"stop_loss":null,"take_profits":[],"risco_retorno":null,"tendencia":"","estrutura":"","suportes":[],"resistencias":[],"padroes":[],"indicadores":[],"estrategia":{"id":"KJ1|KJ2|KJ3|KJ4|null","checklist":{"id_do_ponto":true}},"confluencias":[],"contra":[],"invalidacao":"","resumo":"","o_que_esperar":""}
 Campos numéricos são números (sem texto). Se sinal=ESPERAR, entrada/stop/take_profits podem ser null/[].`;
 }
 app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res) => {
@@ -358,7 +363,7 @@ app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res)
     }
     const a = text.indexOf('{'), b = text.lastIndexOf('}');
     if (a < 0 || b < a) throw new Error('sem JSON');
-    res.json({ result: JSON.parse(text.slice(a, b + 1)) });
+    res.json({ result: KJ.enforce(JSON.parse(text.slice(a, b + 1)), rrOf(req.body)) });
   } catch (e) {
     console.error('[analyze]', e.message);
     res.status(502).json({ error: 'Não consegui ler a resposta da IA. Tenta outra vez.' });
