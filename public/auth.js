@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
-$('heroCrown').innerHTML = crownSvg(true);
-$('swCrown').innerHTML = crownSvg();
+$('heroCrown').innerHTML = crownImg({big:true});
+document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic,e.classList.contains('mail')?54:24));
+$('swCrown').innerHTML = crownImg({stars:10});
+tilt3d();
 
 /* ---------- fundo animado de velas ---------- */
 (function bg() {

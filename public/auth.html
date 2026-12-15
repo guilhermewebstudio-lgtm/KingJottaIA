@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/auth.css">
+<link rel="stylesheet" href="/fx.css">
 </head>
 <body class="auth">
 <canvas id="bg"></canvas><div class="veil"></div>
@@ -20,9 +21,9 @@
     <h1 style="margin-top:14px">Lê o gráfico.<br><span>Decide com disciplina.</span></h1>
     <p class="lead">Envia a print do teu gráfico e recebe entrada, stop loss e alvos com as razões por trás. Gere a banca, guarda o histórico e arrisca sempre a percentagem certa.</p>
     <div class="feat">
-      <div><i>📈</i><span><b>Análise por IA em segundos</b>Estrutura, suportes, resistências e confluências</span></div>
-      <div><i>💰</i><span><b>Gestão de banca profissional</b>Risco por trade, stop e meta diária</span></div>
-      <div><i>🔒</i><span><b>Conta segura</b>Password protegida e redefinição por email</span></div>
+      <div><i data-ic="chart"></i><span><b>Análise por IA em segundos</b>Estrutura, suportes, resistências e confluências</span></div>
+      <div><i data-ic="wallet"></i><span><b>Gestão de banca profissional</b>Risco por trade, stop e meta diária</span></div>
+      <div><i data-ic="lock"></i><span><b>Conta segura</b>Password protegida e redefinição por email</span></div>
     </div>
     <div class="demo" aria-hidden="true">
       <div class="h"><span>EXEMPLO ILUSTRATIVO</span><span>EURUSD · 15M</span></div>
@@ -77,7 +78,7 @@
         </form>
       </div>
       <div id="forgotDone" class="done" hidden>
-        <span class="mail">✉️</span><h2>Verifica o teu email</h2>
+        <span class="mail" data-ic="mail"></span><h2>Verifica o teu email</h2>
         <p>Se existir uma conta com <b id="sentTo"></b>, enviámos um link para redefinir a password. Vale 60 minutos. Vê também o spam.</p>
         <button class="btn" data-go="main">VOLTAR A ENTRAR</button>
       </div>
@@ -107,7 +108,7 @@
   </section>
 </div>
 <div class="sw" id="sw"><div><div id="swCrown"></div><p>A ENTRAR…</p></div></div>
-<script src="/crown.js"></script>
+<script src="/fx.js"></script>
 <script src="/auth.js"></script>
 </body>
 </html>

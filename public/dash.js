@@ -142,7 +142,7 @@ go_.onclick=async()=>{
 };
 
 /* ===== aviso, guarda diária e tiras ===== */
-function renderNotice(){const n=$('notice');n.replaceChildren();if(S.notice&&S.notice.text){const d=el('div','notice');d.append(el('span','','📢'),el('div','',S.notice.text));n.append(d)}}
+function renderNotice(){const n=$('notice');n.replaceChildren();if(S.notice&&S.notice.text){const d=el('div','notice');d.append(icoEl('horn',22),el('div','',S.notice.text));n.append(d)}}
 function bankStats(){
   const st=S.settings;if(!st||!isFinite(+st.initial))return null;
   const tr=[...S.trades].sort((a,b)=>a.t-b.t);let bal=+st.initial,peak=bal,mdd=0,w=0,l=0,gp=0,gl=0;const curve=[{t:tr.length?tr[0].t-1:Date.now(),v:bal}];
@@ -154,11 +154,11 @@ function bankStats(){
 }
 function renderStrip(){
   const s=bankStats(),box=$('strip'),g=$('guard');box.replaceChildren();g.replaceChildren();
-  if(!s){const d=el('div','notice');d.append(el('span','','💰'),el('div','','Configura a tua banca para teres limites diários e o tamanho certo de cada posição.'));const b=el('button','btn sm','Configurar');b.onclick=()=>go('banca');d.append(b);g.append(d);return}
+  if(!s){const d=el('div','notice');d.append(icoEl('wallet',22),el('div','','Configura a tua banca para teres limites diários e o tamanho certo de cada posição.'));const b=el('button','btn sm','Configurar');b.onclick=()=>go('banca');d.append(b);g.append(d);return}
   const k=(l,v,c)=>{const d=el('div','kp');d.append(el('span','',l),el('b','mono '+(c||''),v));return d};
   box.append(k('Banca',money(s.bal)),k('Hoje',sgn(s.today),s.today>0?'up':s.today<0?'dn':''),k('Win rate',s.wr==null?'—':Math.round(s.wr)+'%'));
-  if(s.state==='stop'){const d=el('div','notice stop');d.append(el('span','','🛑'),el('div','','Stop diário atingido. Fecha a plataforma por hoje e volta amanhã com a cabeça fria.'));g.append(d)}
-  else if(s.state==='target'){const d=el('div','notice tgt');d.append(el('span','','✅'),el('div','','Meta diária atingida. Proteger o lucro também é uma decisão profissional.'));g.append(d)}
+  if(s.state==='stop'){const d=el('div','notice stop');d.append(icoEl('stop',22),el('div','','Stop diário atingido. Fecha a plataforma por hoje e volta amanhã com a cabeça fria.'));g.append(d)}
+  else if(s.state==='target'){const d=el('div','notice tgt');d.append(icoEl('ok',22),el('div','','Meta diária atingida. Proteger o lucro também é uma decisão profissional.'));g.append(d)}
 }
 
 /* ===== BANCA ===== */
@@ -200,9 +200,9 @@ function renderTrades(){
   S.trades.slice(0,30).forEach(x=>{
     const r=el('div','li');const res=x.pnl>0?'win':x.pnl<0?'loss':'be';r.append(el('div','tg '+res,x.side==='sell'?'SELL':'BUY'));
     const m=el('div');m.append(el('div','t1',(x.asset||'Trade')),el('div','t2',when(x.t)+(x.stake?' · risco '+money(x.stake):'')));r.append(m);
-    const e=el('div');e.style.textAlign='right';const v=el('b','mono '+(x.pnl>0?'up':x.pnl<0?'dn':''),sgn(x.pnl));const d=el('button','x','✕');d.title='Apagar';d.onclick=async()=>{if(confirmDel(d))await safe(()=>tradesC.del(x.id))};e.append(v,d);r.append(e);l.append(r)});
+    const e=el('div');e.style.textAlign='right';const v=el('b','mono '+(x.pnl>0?'up':x.pnl<0?'dn':''),sgn(x.pnl));const d=el('button','x','');d.innerHTML=ic('x',14);d.title='Apagar';d.onclick=async()=>{if(confirmDel(d))await safe(()=>tradesC.del(x.id))};e.append(v,d);r.append(e);l.append(r)});
 }
-function confirmDel(b){if(b.dataset.c==='1')return true;b.dataset.c='1';b.textContent='Apagar?';setTimeout(()=>{b.dataset.c='';b.textContent='✕'},2500);return false}
+function confirmDel(b){if(b.dataset.c==='1')return true;b.dataset.c='1';b.textContent='Apagar?';setTimeout(()=>{b.dataset.c='';b.innerHTML=ic('x',14)},2500);return false}
 function renderCalc(){
   const o=$('calcOut');const s=bankStats();o.replaceChildren();
   if(!s){o.append(el('div','empty','Define a banca primeiro para calcular o tamanho da posição.'));return}
@@ -245,7 +245,7 @@ function renderHist(){
     const r=it.r||{};const row=el('div','li hist-i');const im=el('img');if(typeof it.thumb==='string'&&it.thumb.startsWith('data:image/'))im.src=it.thumb;im.alt='';row.append(im);
     const m=el('div');m.append(el('div','t1',(r.sinal||'—')+(r.sinal&&r.sinal!=='ESPERAR'?' · '+fmtP(r.entrada):'')),el('div','t2',[r.ativo,r.timeframe].filter(Boolean).join(' · ')+((r.ativo||r.timeframe)?' · ':'')+when(it.t)+' · '+(r.confianca||0)+'%'));
     m.firstChild.style.color=r.sinal==='COMPRAR'?'var(--em)':r.sinal==='VENDER'?'var(--cr)':'var(--am)';row.append(m);
-    const d=el('button','x','✕');d.onclick=async e=>{e.stopPropagation();if(confirmDel(d))await safe(()=>analysesC.del(it.id))};row.append(d);
+    const d=el('button','x','');d.innerHTML=ic('x',14);d.onclick=async e=>{e.stopPropagation();if(confirmDel(d))await safe(()=>analysesC.del(it.id))};row.append(d);
     row.onclick=()=>{go('analisar');render(r,it.thumb);out.scrollIntoView({behavior:'smooth'})};l.append(row);
   });
 }
@@ -299,7 +299,7 @@ function renderPerfil(){
   const ed=el('div','cd');const eh=el('div','cd-h');eh.append(el('b','','Dados da conta'));ed.append(eh);
   const eb=el('div','pad');const nf=field('Nome','pfName','',40);nf.querySelector('input').value=u.name;eb.append(nf);
   const sv=el('button','btn full','GUARDAR NOME');sv.style.marginTop='14px';
-  sv.onclick=async()=>{const n=$('pfName').value.trim();if(n.length<2){toast('O nome precisa de 2 letras.');return}sv.disabled=true;const r=await put('/api/profile',{name:n});sv.disabled=false;if(!r.ok){toast(r.d.error||'Não consegui guardar.');return}S.user=r.d.user;paintChip();$('hello').textContent='Olá, '+S.user.name.split(' ')[0]+' 👋';renderPerfil();toast('Nome guardado ✓')};
+  sv.onclick=async()=>{const n=$('pfName').value.trim();if(n.length<2){toast('O nome precisa de 2 letras.');return}sv.disabled=true;const r=await put('/api/profile',{name:n});sv.disabled=false;if(!r.ok){toast(r.d.error||'Não consegui guardar.');return}S.user=r.d.user;paintChip();{const h=$('hello');h.textContent='Olá, '+S.user.name.split(' ')[0]+' ';h.append(icoEl('hand',24,'hello-w'))};renderPerfil();toast('Nome guardado ✓')};
   eb.append(sv);ed.append(eb);
 
   const pw=el('div','cd');const ph=el('div','cd-h');ph.append(el('b','','Mudar password'));pw.append(ph);
@@ -325,6 +325,6 @@ function renderPerfil(){
 (async function start(){
   const r=await get('/api/me');if(!r.ok)return;S.user=r.d.user;
   $('logo').innerHTML=crownSvg();$('logo').onclick=()=>{const l=$('logo');l.classList.remove('pop');void l.offsetWidth;l.classList.add('pop')};
-  $('hello').textContent='Olá, '+S.user.name.split(' ')[0]+' 👋';
+  {const h=$('hello');h.textContent='Olá, '+S.user.name.split(' ')[0]+' ';h.append(icoEl('hand',24,'hello-w'))};
   paintChip();buildNav();applyLast();go('analisar');await loadAll();
 })();

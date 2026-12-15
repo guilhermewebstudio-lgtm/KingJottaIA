@@ -1,0 +1,43 @@
+/* ---- coroa 3D ---- */
+.c3d{--w:220px;width:var(--w);height:calc(var(--w)*.8);perspective:900px;position:relative;margin:0 0 6px;cursor:grab;-webkit-tap-highlight-color:transparent}
+.c3d.big{--w:300px}
+.c3d-in{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+.c3d-crown{position:absolute;left:8%;right:8%;top:8%;transform:translateZ(46px);transform-style:preserve-3d;animation:cFloat 5s ease-in-out infinite}
+.c3d-crown img{width:100%;display:block;filter:drop-shadow(0 18px 24px #000a) drop-shadow(0 0 18px #9fd8ff33);user-select:none;-webkit-user-drag:none}
+.c3d.spin .c3d-crown{animation:cSpin 1.1s cubic-bezier(.3,.8,.2,1),cFloat 5s ease-in-out infinite}
+.c3d .shine{position:absolute;inset:0;-webkit-mask:url(/crown.png) center/100% 100% no-repeat;mask:url(/crown.png) center/100% 100% no-repeat;background:linear-gradient(110deg,transparent 35%,#ffffffcc 50%,transparent 65%) -160% 0/250% 100% no-repeat;mix-blend-mode:screen;animation:cShine 4.2s 1s ease-in-out infinite;pointer-events:none}
+.c3d-glow{position:absolute;left:10%;right:10%;top:18%;bottom:6%;background:radial-gradient(closest-side,#7fe9ff44,#00e67618 60%,transparent);filter:blur(14px);transform:translateZ(-30px);animation:cGlow 4s ease-in-out infinite}
+.c3d-floor{position:absolute;left:14%;right:14%;bottom:-4%;height:16%;background:radial-gradient(closest-side,#00e67633,transparent);transform:rotateX(75deg) translateZ(-10px);filter:blur(6px)}
+.c3d-ring{position:absolute;left:-6%;right:-6%;top:22%;bottom:-2%;border-radius:50%;border:1.5px solid #9fe8ff55;box-shadow:0 0 18px #00e67633,inset 0 0 18px #9fe8ff1a;transform:rotateX(74deg) translateZ(-4px);animation:cRing 14s linear infinite}
+.c3d-ring.r2{left:-16%;right:-16%;top:16%;border-color:#00e67633;border-style:dashed;animation-duration:22s;animation-direction:reverse}
+.c3d-orbit{position:absolute;left:50%;top:60%;width:0;height:0;transform-style:preserve-3d;animation:cOrb var(--t,9s) linear infinite}
+.c3d-orbit b{position:absolute;left:-6px;top:-6px;width:12px;height:12px;background:linear-gradient(135deg,#fff,#7fdcff 55%,#00e676);clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%);filter:drop-shadow(0 0 6px #7fe9ff);transform:translateZ(calc(var(--w)*.62))}
+.c3d-orbit.o2{--t:12s;animation-direction:reverse;top:48%}.c3d-orbit.o2 b{transform:translateZ(calc(var(--w)*.5)) scale(.8)}
+.c3d-orbit.o3{--t:7s;top:70%}.c3d-orbit.o3 b{transform:translateZ(calc(var(--w)*.7)) scale(.6)}
+.c3d .st{position:absolute;width:14px;height:14px;margin:-7px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);transform:translateZ(70px) scale(0);animation:cTw 2.8s var(--d) ease-in-out infinite;filter:drop-shadow(0 0 5px #bfeaff)}
+@keyframes cFloat{0%,100%{transform:translateZ(46px) translateY(0) rotateY(-5deg)}50%{transform:translateZ(46px) translateY(-9px) rotateY(5deg)}}
+@keyframes cSpin{0%{transform:translateZ(46px) rotateY(0)}100%{transform:translateZ(46px) rotateY(360deg)}}
+@keyframes cShine{0%,55%{background-position:-160% 0}100%{background-position:160% 0}}
+@keyframes cGlow{0%,100%{opacity:.7;transform:translateZ(-30px) scale(1)}50%{opacity:1;transform:translateZ(-30px) scale(1.12)}}
+@keyframes cRing{to{transform:rotateX(74deg) translateZ(-4px) rotateZ(360deg)}}
+@keyframes cOrb{to{transform:rotateX(-12deg) rotateY(360deg)}}
+@keyframes cTw{0%,100%{transform:translateZ(70px) scale(0) rotate(0)}50%{transform:translateZ(70px) scale(var(--s)) rotate(90deg)}}
+.cmini{width:100%;height:auto;display:block;filter:drop-shadow(0 2px 5px #0008);transition:transform .5s}
+.logo:hover .cmini,.logo.pop .cmini{transform:rotateY(360deg) scale(1.08)}
+.logo.pop svg{animation:none}
+/* o hero antigo era um cartão de 92px: agora é a coroa livre */
+.crownbig{width:auto!important;height:auto!important;background:none!important;border:0!important;box-shadow:none!important;animation:none!important;border-radius:0!important;display:block!important;margin:0 0 4px -12px!important}
+.sw .c3d{margin:0 auto}.sw .c3d-crown{animation:cDrop 1.2s cubic-bezier(.2,.9,.25,1.1) both,cFloat 5s 1.2s ease-in-out infinite}
+.sw.on:before{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:2px solid #7fe9ff;animation:cBoom 1.6s .5s ease-out infinite;opacity:0}
+@keyframes cDrop{0%{opacity:0;transform:translateZ(46px) translateY(-120px) rotateY(540deg) scale(.4)}100%{opacity:1;transform:translateZ(46px) translateY(0) rotateY(0) scale(1)}}
+@keyframes cBoom{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(28)}}
+/* ícones nos blocos */
+.feat i{display:grid;place-items:center;color:var(--g,#00E676)}
+.notice>.ic{width:34px;height:34px;border-radius:11px;background:#ffffff0d;color:var(--g,#00E676);flex:none}
+.notice.stop>.ic{color:#FF3B69}.notice.tgt>.ic{color:#00E676}
+.hello-w{display:inline-block;vertical-align:-4px;margin-left:6px;color:#ffd166;transform-origin:70% 80%;animation:wave 2.4s ease-in-out infinite}
+@keyframes wave{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(16deg)}20%,40%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+.mail .ico{width:54px;height:54px;color:#00E676;filter:drop-shadow(0 0 14px #00e67666);animation:flt2 3s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.c3d *,.c3d{animation:none!important}}
+@media(max-width:900px){.crownbig{margin:0 auto 4px!important}.c3d{margin:0 auto}}
+.logo .cmini{width:30px}
