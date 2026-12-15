@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS sessions(
 CREATE TABLE IF NOT EXISTS resets(
   token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, text TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS trades(
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -336,6 +338,66 @@ app.post('/api/analyze', requireAuth, limit('an', 40, 3600e3), async (req, res) 
 
 /* ---------- páginas ---------- */
 const PUB = path.join(__dirname, 'public');
+
+/* ---------- chat da comunidade ---------- */
+const isAdmin = (req, res, next) => (req.user.role === 'admin' ? next() : res.status(403).json({ error: 'Só para admins.' }));
+app.get('/api/chat', requireAuth, (req, res) => {
+  const after = parseInt(req.query.after, 10) || 0;
+  const rows = db.prepare('SELECT c.id,c.text,c.ts,c.user_id,u.name,u.role FROM chat c JOIN users u ON u.id=c.user_id WHERE c.id>? ORDER BY c.id DESC LIMIT 80').all(after).reverse();
+  res.json({ messages: rows, me: req.user.id });
+});
+app.post('/api/chat', requireAuth, limit('chat', 20, 60e3), (req, res) => {
+  const text = String((req.body && req.body.text) || '').trim().slice(0, 500);
+  if (!text) return res.status(400).json({ error: 'Mensagem vazia.' });
+  const info = db.prepare('INSERT INTO chat(user_id,text,ts) VALUES(?,?,?)').run(req.user.id, text, now());
+  res.json({ id: info.lastInsertRowid });
+});
+app.delete('/api/chat/:id', requireAuth, (req, res) => {
+  const m = db.prepare('SELECT user_id FROM chat WHERE id=?').get(req.params.id);
+  if (!m) return res.json({ ok: true });
+  if (m.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Sem permissão.' });
+  db.prepare('DELETE FROM chat WHERE id=?').run(req.params.id);
+  res.json({ ok: true });
+});
+/* ---------- aviso e painel de admin ---------- */
+app.get('/api/notice', requireAuth, (req, res) => {
+  const r = db.prepare("SELECT v FROM meta WHERE k='notice'").get();
+  res.json({ text: r ? r.v : '' });
+});
+app.put('/api/notice', requireAuth, isAdmin, (req, res) => {
+  const t = String((req.body && req.body.text) || '').trim().slice(0, 300);
+  if (!t) db.prepare("DELETE FROM meta WHERE k='notice'").run();
+  else db.prepare("INSERT INTO meta(k,v) VALUES('notice',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(t);
+  res.json({ text: t });
+});
+app.get('/api/admin/users', requireAuth, isAdmin, (req, res) => {
+  const users = db.prepare(`SELECT u.id,u.email,u.name,u.role,u.created_at,u.last_login,
+    (SELECT COUNT(*) FROM trades t WHERE t.user_id=u.id) AS trades,
+    (SELECT COUNT(*) FROM analyses a WHERE a.user_id=u.id) AS analyses
+    FROM users u ORDER BY u.created_at DESC LIMIT 500`).all();
+  const day = now() - 864e5;
+  res.json({ users, stats: {
+    users: users.length, admins: users.filter((u) => u.role === 'admin').length,
+    active24: users.filter((u) => (u.last_login || 0) > day).length,
+    analyses: db.prepare('SELECT COUNT(*) c FROM analyses').get().c,
+    trades: db.prepare('SELECT COUNT(*) c FROM trades').get().c } });
+});
+app.post('/api/admin/users/:id/role', requireAuth, isAdmin, (req, res) => {
+  const id = Number(req.params.id), role = req.body && req.body.role === 'admin' ? 'admin' : 'user';
+  if (id === req.user.id) return res.status(400).json({ error: 'Não podes mudar o teu próprio cargo.' });
+  db.prepare('UPDATE users SET role=? WHERE id=?').run(role, id);
+  res.json({ ok: true });
+});
+app.post('/api/admin/users/:id/logout', requireAuth, isAdmin, (req, res) => {
+  db.prepare('DELETE FROM sessions WHERE user_id=?').run(Number(req.params.id));
+  res.json({ ok: true });
+});
+app.delete('/api/admin/users/:id', requireAuth, isAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  if (id === req.user.id) return res.status(400).json({ error: 'Não podes apagar a tua própria conta aqui.' });
+  db.prepare('DELETE FROM users WHERE id=?').run(id);
+  res.json({ ok: true });
+});
 app.get('/health', (req, res) => res.json({ ok: true }));
 app.get('/', (req, res) => (userFromReq(req) ? res.redirect('/app') : res.sendFile(path.join(PUB, 'auth.html'))));
 app.get('/reset', (req, res) => res.sendFile(path.join(PUB, 'auth.html')));
