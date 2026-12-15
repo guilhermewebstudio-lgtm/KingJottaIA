@@ -55,8 +55,8 @@ function segBind(id,key){$(id).addEventListener('click',e=>{const b=e.target.clo
 segBind('segStyle','style');segBind('segRR','rr');
 async function setImage(f){
   if(!f||!f.type.startsWith('image/'))return;showErr('');
-  try{const bmp=await createImageBitmap(f);const s=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-    blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));prev.src=URL.createObjectURL(blob);imgbox.style.display='block';drop.style.display='none';go_.disabled=false}
+  try{const bmp=await createImageBitmap(f);const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));prev.src=URL.createObjectURL(blob);imgbox.style.display='block';drop.style.display='none';go_.disabled=false}
   catch(e){showErr('Não consegui ler essa imagem. Tenta PNG ou JPG.')}
 }
 drop.onclick=()=>file.click();file.onchange=()=>setImage(file.files[0]);

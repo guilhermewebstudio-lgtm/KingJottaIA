@@ -327,15 +327,17 @@ app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res)
       const base = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com';
       // os limites gratuitos são por modelo: se um esgotar, tenta o seguinte
       const models = [process.env.GEMINI_MODEL || 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
-      const body = JSON.stringify({
+      const mk = (think) => JSON.stringify({
         contents: [{ parts: [{ text: buildPrompt(req.body) }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }] }],
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4000, temperature: 0.3 },
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2200, temperature: 0.2, ...(think ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+      });
+      const call = (model, think) => fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' }, body: mk(think), signal: AbortSignal.timeout(45000),
       });
       let r, j;
       for (const model of models) {
-        r = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-          method: 'POST', headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' }, body,
-        });
+        r = await call(model, true);                       // sem "pensar" longo = muito mais rápido
+        if (r.status === 400) r = await call(model, false); // modelo que não aceita a opção
         j = await r.json();
         if (r.ok) break;
         console.error('[gemini]', model, r.status, JSON.stringify(j).slice(0, 200));
