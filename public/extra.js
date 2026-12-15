@@ -22,7 +22,7 @@ function paintChat(me){
   l.replaceChildren();
   if(!chatMsgs.length){l.append(el('div','chatempty','Ainda ninguém escreveu. Sê o primeiro a dizer olá.'))}
   chatMsgs.forEach(m=>{
-    const mine=m.user_id===me;const row=el('div','msg'+(mine?' me':''));
+    const mine=m.user_id===me;const row=el('div','msg'+(mine?' me':''));if(!mine)row.append(avatar(m.name,30,m));
     const b=el('div','bub');
     const hd=el('div','mh');hd.append(el('b','',mine?'Tu':m.name));if(m.role==='admin')hd.append(el('span','bdg ad','ADMIN'));hd.append(el('time','',hm(m.ts)));
     b.append(hd,el('div','mt',m.text));
@@ -63,7 +63,7 @@ async function renderAdmin(){
   const mc=el('div','cd'),mh=el('div','cd-h');mh.append(el('b','','Membros'),el('span','',r.d.users.length+' contas'));
   const ml=el('div','pad ulist');
   r.d.users.forEach(u=>{
-    const row=el('div','urow');row.append(avatar(u.name,38));
+    const row=el('div','urow');row.append(avatar(u.name,38,u));
     const m=el('div','um');const t=el('b','',u.name);if(u.role==='admin')t.append(' ',el('span','bdg ad','ADMIN'));
     const em=el('span','ue',u.email);
     const mt=el('span','uk',u.analyses+' análises · '+u.trades+' trades · último acesso '+(u.last_login?new Date(u.last_login).toLocaleDateString('pt-PT'):'—'));

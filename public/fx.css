@@ -85,3 +85,18 @@
 @keyframes iShim{to{background-position:-200% 0}}
 body.introon{overflow:hidden}
 @keyframes cBoom2{0%{opacity:.9;transform:scale(.03)}100%{opacity:0;transform:scale(1)}}
+.avimg{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.av{overflow:hidden}
+.phrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.msg{align-items:flex-end;gap:8px}
+/* fundo animado */
+#fxbg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#fxorbs{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+#fxorbs i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.34;will-change:transform}
+#fxorbs i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:#00e676;opacity:.16;animation:orb1 22s ease-in-out infinite}
+#fxorbs i:nth-child(2){width:40vmax;height:40vmax;right:-14vmax;top:18vh;background:#2a8cff;opacity:.15;animation:orb2 28s ease-in-out infinite}
+#fxorbs i:nth-child(3){width:34vmax;height:34vmax;left:22vw;bottom:-18vmax;background:#9b5cff;opacity:.12;animation:orb3 25s ease-in-out infinite}
+@keyframes orb1{50%{transform:translate(18vmax,12vmax) scale(1.15)}}
+@keyframes orb2{50%{transform:translate(-16vmax,-10vmax) scale(.9)}}
+@keyframes orb3{50%{transform:translate(14vmax,-14vmax) scale(1.2)}}
+body{background:transparent!important}

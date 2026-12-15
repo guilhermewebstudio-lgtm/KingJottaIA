@@ -285,8 +285,10 @@ function go(k){
 
 /* ===== perfil, password e terminar sessão ===== */
 function initials(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
-function avatar(name,size){const a=el('div','av',initials(name));a.style.setProperty('--s',size+'px');a.style.fontSize=(size*.4)+'px';a.style.fontWeight='800';a.style.background='linear-gradient(135deg,#00E67655,#00E67618)';a.style.border='1px solid #00E67688';return a}
-function paintChip(){const c=$('chip');c.replaceChildren();c.append(avatar(S.user.name,26),el('span','',S.user.name.split(' ')[0]));c.onclick=()=>go('perfil')}
+function avatar(name,size,u){const a=el('div','av',initials(name));a.style.setProperty('--s',size+'px');a.style.fontSize=(size*.4)+'px';a.style.fontWeight='800';a.style.background='linear-gradient(135deg,#00E67655,#00E67618)';a.style.border='1px solid #00E67688';
+  if(u&&u.av){const i=new Image();i.src='/api/avatar/'+(u.id||u.user_id)+'?v='+u.av;i.alt='';i.className='avimg';i.onload=()=>{a.textContent='';a.style.background='none';a.append(i)};}
+  return a}
+function paintChip(){const c=$('chip');c.replaceChildren();c.append(avatar(S.user.name,26,S.user),el('span','',S.user.name.split(' ')[0]));c.onclick=()=>go('perfil')}
 async function logout(all){
   const r=await post(all?'/api/logout-all':'/api/logout');
   document.body.style.transition='opacity .35s';document.body.style.opacity='0';
@@ -294,7 +296,18 @@ async function logout(all){
 }
 function renderPerfil(){
   const h=$('s-perfil');h.replaceChildren();const u=S.user;
-  const top=el('div','cd');const tp=el('div','pad');const pf=el('div','pf');pf.append(avatar(u.name,64));const m=el('div');m.append(el('b','',u.name),el('span','',u.email),el('span','bdg '+(u.role==='admin'?'ad':'ok'),u.role==='admin'?'ADMIN':'MEMBRO'));m.children[1].style.cssText='display:block;color:var(--mu);font-size:13px';m.children[2].style.marginTop='4px';pf.append(m);tp.append(pf);top.append(tp);
+  const top=el('div','cd');const tp=el('div','pad');const pf=el('div','pf');pf.append(avatar(u.name,64,u));const m=el('div');m.append(el('b','',u.name),el('span','',u.email),el('span','bdg '+(u.role==='admin'?'ad':'ok'),u.role==='admin'?'ADMIN':'MEMBRO'));m.children[1].style.cssText='display:block;color:var(--mu);font-size:13px';m.children[2].style.marginTop='4px';pf.append(m);tp.append(pf);
+  const pr=el('div','phrow');const fi=el('input');fi.type='file';fi.accept='image/*';fi.hidden=true;
+  const bt=el('button','btn sm ghost','');bt.innerHTML=ic('user',16)+' Mudar foto';bt.onclick=()=>fi.click();
+  const bd=el('button','btn sm ghost','Remover foto');bd.style.display=u.av?'':'none';
+  fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;bt.disabled=true;
+    try{const bmp=await createImageBitmap(f);const S2=320,sq=Math.min(bmp.width,bmp.height);const c=document.createElement('canvas');c.width=c.height=S2;
+      c.getContext('2d').drawImage(bmp,(bmp.width-sq)/2,(bmp.height-sq)/2,sq,sq,0,0,S2,S2);
+      const r=await put('/api/profile/avatar',{image:c.toDataURL('image/jpeg',0.86)});
+      if(!r.ok){toast(r.d.error||'Não consegui guardar a foto.')}else{S.user=r.d.user;paintChip();renderPerfil();toast('Foto atualizada ✓')}}
+    catch(e){toast('Não consegui ler essa imagem.')}bt.disabled=false;fi.value=''};
+  bd.onclick=async()=>{const r=await del('/api/profile/avatar');if(r.ok){S.user=r.d.user;paintChip();renderPerfil();toast('Foto removida')}};
+  pr.append(bt,bd,fi);tp.append(pr);top.append(tp);
 
   const ed=el('div','cd');const eh=el('div','cd-h');eh.append(el('b','','Dados da conta'));ed.append(eh);
   const eb=el('div','pad');const nf=field('Nome','pfName','',40);nf.querySelector('input').value=u.name;eb.append(nf);

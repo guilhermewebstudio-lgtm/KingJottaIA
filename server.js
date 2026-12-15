@@ -89,7 +89,7 @@ function userFromReq(req) {
   const tok = parseCookies(req)[COOKIE];
   if (!tok) return null;
   const row = db.prepare(
-    'SELECT u.id,u.email,u.name,u.role,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=?').get(sha(tok));
+    'SELECT u.id,u.email,u.name,u.role,u.avatar_ts,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=?').get(sha(tok));
   if (!row) return null;
   if (row.expires_at < now()) {
     db.prepare('DELETE FROM sessions WHERE id=?').run(sha(tok));
@@ -97,7 +97,7 @@ function userFromReq(req) {
   }
   return row;
 }
-const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, av: u.avatar_ts || 0 });
 const requireAuth = (req, res, next) => {
   const u = userFromReq(req);
   if (!u) return res.status(401).json({ error: 'Sessão expirada. Entra outra vez.' });
@@ -382,11 +382,33 @@ app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res)
 /* ---------- páginas ---------- */
 const PUB = path.join(__dirname, 'public');
 
+/* ---------- foto de perfil ---------- */
+for (const c of ['avatar BLOB', 'avatar_ts INTEGER']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) { /* já existe */ } }
+app.put('/api/profile/avatar', requireAuth, limit('avatar', 20, 3600e3), (req, res) => {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body && req.body.image) || ''));
+  if (!m) return res.status(400).json({ error: 'Imagem inválida.' });
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length < 100 || buf.length > 300 * 1024 || buf[0] !== 0xff || buf[1] !== 0xd8) return res.status(400).json({ error: 'Foto inválida ou demasiado grande.' });
+  const ts = now();
+  db.prepare('UPDATE users SET avatar=?, avatar_ts=? WHERE id=?').run(buf, ts, req.user.id);
+  res.json({ user: { ...publicUser(req.user), av: ts } });
+});
+app.delete('/api/profile/avatar', requireAuth, (req, res) => {
+  db.prepare('UPDATE users SET avatar=NULL, avatar_ts=NULL WHERE id=?').run(req.user.id);
+  res.json({ user: { ...publicUser(req.user), av: 0 } });
+});
+app.get('/api/avatar/:id', requireAuth, (req, res) => {
+  const r = db.prepare('SELECT avatar FROM users WHERE id=?').get(Number(req.params.id));
+  if (!r || !r.avatar) return res.status(404).end();
+  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+  res.send(r.avatar);
+});
+
 /* ---------- chat da comunidade ---------- */
 const isAdmin = (req, res, next) => (req.user.role === 'admin' ? next() : res.status(403).json({ error: 'Só para admins.' }));
 app.get('/api/chat', requireAuth, (req, res) => {
   const after = parseInt(req.query.after, 10) || 0;
-  const rows = db.prepare('SELECT c.id,c.text,c.ts,c.user_id,u.name,u.role FROM chat c JOIN users u ON u.id=c.user_id WHERE c.id>? ORDER BY c.id DESC LIMIT 80').all(after).reverse();
+  const rows = db.prepare('SELECT c.id,c.text,c.ts,c.user_id,u.name,u.role,COALESCE(u.avatar_ts,0) AS av FROM chat c JOIN users u ON u.id=c.user_id WHERE c.id>? ORDER BY c.id DESC LIMIT 80').all(after).reverse();
   res.json({ messages: rows, me: req.user.id });
 });
 app.post('/api/chat', requireAuth, limit('chat', 20, 60e3), (req, res) => {
@@ -414,7 +436,7 @@ app.put('/api/notice', requireAuth, isAdmin, (req, res) => {
   res.json({ text: t });
 });
 app.get('/api/admin/users', requireAuth, isAdmin, (req, res) => {
-  const users = db.prepare(`SELECT u.id,u.email,u.name,u.role,u.created_at,u.last_login,
+  const users = db.prepare(`SELECT u.id,u.email,u.name,u.role,COALESCE(u.avatar_ts,0) AS av,u.created_at,u.last_login,
     (SELECT COUNT(*) FROM trades t WHERE t.user_id=u.id) AS trades,
     (SELECT COUNT(*) FROM analyses a WHERE a.user_id=u.id) AS analyses
     FROM users u ORDER BY u.created_at DESC LIMIT 500`).all();
