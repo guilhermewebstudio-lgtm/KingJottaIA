@@ -80,6 +80,7 @@ function enforce(r, rrMin) {
     out.estrategia_nome = st.nome;
   } else { out.score = 0; }
   out.sinal = sinal;
+  if (out.legivel === false) out.problema_imagem = ((out.problema_imagem || 'A imagem não tem informação suficiente.') + ' Dica: usa uma print do teu gráfico real, com o eixo de preços (números do lado direito) visível.').slice(0, 400);
   if (sinal === 'ESPERAR') return out;
   if (!st) return cut('Nenhuma estratégia KJ aplicável a este gráfico.');
   if (out.score < st.min) return cut(`${st.nome}: pontuação ${out.score}/${st.min} (regras incompletas).`);
