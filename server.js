@@ -402,7 +402,7 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 app.get('/', (req, res) => (userFromReq(req) ? res.redirect('/app') : res.sendFile(path.join(PUB, 'auth.html'))));
 app.get('/reset', (req, res) => res.sendFile(path.join(PUB, 'auth.html')));
 app.get('/app', (req, res) => (userFromReq(req) ? res.sendFile(path.join(PUB, 'app.html')) : res.redirect('/')));
-app.use(express.static(PUB, { index: false, maxAge: PROD ? '1h' : 0 }));
+app.use(express.static(PUB, { index: false, maxAge: 0, setHeaders: (res, f) => { if (/\.(png|jpe?g|webp|svg)$/.test(f)) res.setHeader('Cache-Control', 'public, max-age=86400'); else res.setHeader('Cache-Control', 'no-cache'); } }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Não encontrado.' }));
 app.use((err, req, res, next) => {
   if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'Imagem demasiado grande.' });
