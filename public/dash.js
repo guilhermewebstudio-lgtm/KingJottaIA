@@ -134,7 +134,7 @@ go_.onclick=async()=>{
   if(!blob)return;showErr('');go_.disabled=true;go_.classList.add('busy');go_.textContent='A ANALISAR…';imgbox.classList.add('scan');
   let i=0;statusEl.textContent=MSGS[0];msgTimer=setInterval(()=>{i=(i+1)%MSGS.length;statusEl.textContent=MSGS[i]},2200);const my=blob;
   try{
-    const image=await blobToDataUrl(my);const rr=await post('/api/analyze',{image,asset:$('asset').value,tf:$('tf').value,style:opt.style,rr:opt.rr});if(!rr.ok){showErr(rr.d.error||'Falhou a análise. Tenta outra vez.');return}const r=rr.d.result;
+    const image=await blobToDataUrl(my);const rr=await post('/api/analyze',{lang:(typeof kjLang==='function'?kjLang():'pt'),image,asset:$('asset').value,tf:$('tf').value,style:opt.style,rr:opt.rr});if(!rr.ok){showErr(rr.d.error||'Falhou a análise. Tenta outra vez.');return}const r=rr.d.result;
     render(r,URL.createObjectURL(my));savePrefs({last:{asset:$('asset').value.trim(),tf:$('tf').value.trim(),style:opt.style,rr:opt.rr}});
     if(r.legivel!==false){const th=await thumbOf(my);await safe(()=>analysesC.add({t:Date.now(),r,thumb:th}));}
     out.scrollIntoView({behavior:'smooth'});

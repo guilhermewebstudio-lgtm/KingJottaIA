@@ -167,3 +167,24 @@ $('fReset').addEventListener('submit', async (e) => {
   $('doneT').textContent = 'Password alterada'; $('doneP').textContent = 'Por segurança terminámos todas as sessões antigas. Entra com a nova password.';
   $('doneB').onclick = () => (location.href = '/'); show('done');
 });
+
+/* ---- cabeçalho: ligações e janelas ---- */
+(function(){
+  const M={
+   how:{pt:['Como funciona',['1. Envia a print','Tira uma captura do teu gráfico, com o eixo de preços visível, e larga-a na app.'],['2. A IA lê o gráfico','Estrutura, níveis, padrões e indicadores, aplicados às nossas estratégias KJ.'],['3. Recebes o plano','Entrada, stop loss e alvos com as razões, e só se o risco/retorno compensar.']],
+        en:['How it works',['1. Send the screenshot','Take a screenshot of your chart, with the price axis visible, and drop it in the app.'],['2. The AI reads the chart','Structure, levels, patterns and indicators, applied to our KJ strategies.'],['3. Get your plan','Entry, stop loss and targets with the reasons, and only if the risk/reward is worth it.']],
+        es:['Cómo funciona',['1. Envía la captura','Haz una captura de tu gráfico, con el eje de precios visible, y súbela a la app.'],['2. La IA lee el gráfico','Estructura, niveles, patrones e indicadores, aplicados a nuestras estrategias KJ.'],['3. Recibes el plan','Entrada, stop loss y objetivos con las razones, y solo si el riesgo/beneficio compensa.']],
+        fr:['Comment ça marche',['1. Envoie la capture',"Fais une capture de ton graphique, avec l'axe des prix visible, et dépose-la dans l'app."],["2. L'IA lit le graphique",'Structure, niveaux, modèles et indicateurs, appliqués à nos stratégies KJ.'],['3. Reçois ton plan',"Entrée, stop loss et objectifs avec les raisons, et seulement si le risque/gain en vaut la peine."]]},
+   strat:{pt:['Estratégias KING JOTTA',['KJ1 · Pullback de Tendência','Entrada no recuo a um nível, a favor da tendência, com vela de confirmação.'],['KJ2 · Reteste de Rompimento','Rompimento com fecho claro e reteste do nível que mudou de papel.'],['KJ3 · Rejeição em Nível','Zona forte com vários toques e rejeição clara da vela.'],['KJ4 · Falso Rompimento','O preço fura um extremo óbvio e volta para dentro do nível.']],
+        en:['KING JOTTA strategies',['KJ1 · Trend Pullback','Entry on a pullback to a level, with the trend, after a confirmation candle.'],['KJ2 · Breakout Retest','A clean-close breakout and a retest of the level that flipped roles.'],['KJ3 · Level Rejection','A strong zone with several touches and a clear candle rejection.'],['KJ4 · False Breakout','Price pokes through an obvious extreme and closes back inside the level.']],
+        es:['Estrategias KING JOTTA',['KJ1 · Pullback de Tendencia','Entrada en el retroceso a un nivel, a favor de la tendencia, con vela de confirmación.'],['KJ2 · Retest de Ruptura','Ruptura con cierre claro y retest del nivel que cambió de papel.'],['KJ3 · Rechazo en Nivel','Zona fuerte con varios toques y rechazo claro de la vela.'],['KJ4 · Falsa Ruptura','El precio perfora un extremo obvio y vuelve dentro del nivel.']],
+        fr:['Stratégies KING JOTTA',['KJ1 · Pullback de tendance',"Entrée sur un repli vers un niveau, dans le sens de la tendance, avec bougie de confirmation."],['KJ2 · Retest de cassure',"Cassure avec clôture nette et retest du niveau qui a changé de rôle."],['KJ3 · Rejet sur un niveau',"Zone forte avec plusieurs touches et rejet net de la bougie."],['KJ4 · Fausse cassure',"Le prix perce un extrême évident puis referme à l'intérieur du niveau."]]}};
+  const mdl=document.getElementById('mdl'),body=document.getElementById('mdlBody');
+  const open=k=>{const d=M[k][kjLang()]||M[k].pt;body.replaceChildren();const h=document.createElement('h3');h.textContent=d[0];body.append(h);
+    d.slice(1).forEach(([t,x])=>{const c=document.createElement('div');c.className='mi';const b=document.createElement('b');b.textContent=t;const p=document.createElement('p');p.textContent=x;c.append(b,p);body.append(c)});mdl.classList.add('on')};
+  const close=()=>mdl.classList.remove('on');
+  document.querySelectorAll('.tnav a').forEach(a=>a.onclick=e=>{e.preventDefault();const k=a.dataset.m;if(k==='feat'){const f=document.querySelector('.feat');if(f&&f.offsetParent){f.scrollIntoView({behavior:'smooth',block:'center'});f.classList.add('flash');setTimeout(()=>f.classList.remove('flash'),1600)}else open('how')}else open(k)});
+  document.getElementById('mdlX').onclick=close;mdl.addEventListener('click',e=>{if(e.target===mdl)close()});addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  const goTab=t=>{show('main');tab(t);document.querySelector('.card,.panel,#tabs')?.scrollIntoView({behavior:'smooth',block:'center'})};
+  document.getElementById('topIn').onclick=()=>goTab('login');document.getElementById('topUp').onclick=()=>goTab('register');
+})();

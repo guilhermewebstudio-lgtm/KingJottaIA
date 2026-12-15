@@ -310,7 +310,7 @@ ${KJ.promptBlock()}
 - Tendência contra o sinal, vela de confirmação ausente ou alvo logo contra um nível forte contam como argumentos contra e baixam a confiança.
 - Propõe take profits no próximo nível real e sugere realizar parte em 1:1 e mover o stop para a entrada.
 - Entradas em ordem a mercado usam o preço atual visível; entradas limite usam um nível de reteste.
-- Frases curtas e diretas. Responde em português europeu.
+- Frases curtas e diretas. Responde em ${({ pt: 'português europeu', en: 'English', es: 'español', fr: 'français' })[o.lang] || 'português europeu'} (todos os textos do JSON, exceto os ids e os valores fixos COMPRAR/VENDER/ESPERAR e os ids da checklist).
 
 Devolve APENAS JSON com este formato:
 {"legivel":true,"problema_imagem":null,"ativo":"","timeframe":"","preco_atual":0,"sinal":"COMPRAR|VENDER|ESPERAR","confianca":0,"tipo_entrada":"mercado|limite|nenhuma","entrada":null,"stop_loss":null,"take_profits":[],"risco_retorno":null,"tendencia":"","estrutura":"","suportes":[],"resistencias":[],"padroes":[],"indicadores":[],"estrategia":{"id":"KJ1|KJ2|KJ3|KJ4|null","checklist":{"id_do_ponto":true}},"confluencias":[],"contra":[],"invalidacao":"","resumo":"","o_que_esperar":""}
