@@ -28,7 +28,7 @@
 /* o hero antigo era um cartão de 92px: agora é a coroa livre */
 .crownbig{width:auto!important;height:auto!important;background:none!important;border:0!important;box-shadow:none!important;animation:none!important;border-radius:0!important;display:block!important;margin:0 0 4px -12px!important}
 .sw .c3d{margin:0 auto}.sw .c3d-crown{animation:cDrop 1.2s cubic-bezier(.2,.9,.25,1.1) both,cFloat 5s 1.2s ease-in-out infinite}
-.sw.on:before{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:2px solid #7fe9ff;animation:cBoom 1.6s .5s ease-out infinite;opacity:0}
+.sw.on:before{content:"";position:absolute;width:900px;height:900px;border-radius:50%;border:2px solid #7fe9ff;animation:cBoom2 1.7s .5s ease-out infinite;opacity:0}
 @keyframes cDrop{0%{opacity:0;transform:translateZ(46px) translateY(-120px) rotateY(540deg) scale(.4)}100%{opacity:1;transform:translateZ(46px) translateY(0) rotateY(0) scale(1)}}
 @keyframes cBoom{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(28)}}
 /* ícones nos blocos */
@@ -65,3 +65,23 @@
 .um{flex:1;min-width:180px;display:flex;flex-direction:column;gap:1px}.um b{font-size:14px}.ue{font-size:12px;color:var(--mu)}.uk{font:500 10px 'JetBrains Mono';color:#6b778c}
 .ua{display:flex;gap:6px;flex-wrap:wrap}.btn.danger{color:var(--cr);border-color:#FF3B6944}
 @media(max-width:560px){.atiles{grid-template-columns:repeat(2,1fr)}}
+/* ---- animação de entrada (a cada abertura / refresh) ---- */
+#intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#10202b 0%,#0B0E14 62%);transition:opacity .7s ease,transform .7s ease,visibility .7s}
+#intro.out{opacity:0;transform:scale(1.06);visibility:hidden;pointer-events:none}
+#intro .in{display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px}
+#intro .c3d{--w:min(300px,72vw);margin:0 0 8px}
+#intro .c3d-crown{animation:cDrop 1.3s cubic-bezier(.2,.9,.25,1.1) both,cFloat 5s 1.3s ease-in-out infinite}
+#intro .brand{font:900 clamp(22px,5vw,32px) Inter,sans-serif;letter-spacing:.14em;color:#fff;display:flex;gap:.04em;margin-top:6px}
+#intro .brand span{display:inline-block;opacity:0;transform:translateY(14px) scale(.9);animation:iLet .5s cubic-bezier(.2,.9,.3,1.2) forwards;animation-delay:calc(.75s + var(--i)*45ms)}
+#intro .brand .sp{width:.5em}
+#intro .brand .a{color:#00E676;text-shadow:0 0 18px #00e67688}
+#intro .tag{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.34em;color:#7d8aa3;margin-top:10px;opacity:0;animation:iFade .6s 1.5s forwards}
+#intro .bar{width:min(240px,60vw);height:3px;border-radius:3px;background:#ffffff14;margin-top:26px;overflow:hidden;opacity:0;animation:iFade .4s .9s forwards}
+#intro .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#00E676,#7fe9ff,#00E676);background-size:200% 100%;box-shadow:0 0 12px #00e676aa;animation:iBar 1.5s .9s cubic-bezier(.4,0,.2,1) forwards,iShim 1.2s linear infinite}
+#intro:before{content:"";position:absolute;left:50%;top:44%;width:900px;height:900px;margin:-450px;border-radius:50%;border:2px solid #7fe9ff;box-shadow:0 0 30px #7fe9ff55;opacity:0;animation:cBoom2 1.7s .55s ease-out 1}
+@keyframes iLet{to{opacity:1;transform:none}}
+@keyframes iFade{to{opacity:1}}
+@keyframes iBar{to{width:100%}}
+@keyframes iShim{to{background-position:-200% 0}}
+body.introon{overflow:hidden}
+@keyframes cBoom2{0%{opacity:.9;transform:scale(.03)}100%{opacity:0;transform:scale(1)}}

@@ -45,3 +45,19 @@ function tilt3d(root){
     c.addEventListener('pointerdown',()=>{c.classList.remove('spin');void c.offsetWidth;c.classList.add('spin')});
   });
 }
+
+/* ---------- animação de entrada: aparece sempre que a página abre ou faz refresh ---------- */
+(function(){
+  const el=document.getElementById('intro');if(!el)return;
+  document.body.classList.add('introon');
+  const b=document.getElementById('introBrand');
+  'KING JOTTA I.A'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.style.setProperty('--i',i);s.textContent=ch===' '?'\u00a0':ch;if(ch===' ')s.className='sp';if(i>=11)s.className='a';b.appendChild(s)});
+  document.getElementById('introCrown').innerHTML=crownImg({big:true,stars:12});
+  const t0=performance.now(),MIN=matchMedia('(prefers-reduced-motion:reduce)').matches?500:2300;
+  let done=false;
+  const close=()=>{if(done)return;done=true;el.classList.add('out');document.body.classList.remove('introon');setTimeout(()=>el.remove(),800)};
+  const go=()=>setTimeout(close,Math.max(0,MIN-(performance.now()-t0)));
+  if(document.readyState==='complete')go();else addEventListener('load',go);
+  setTimeout(close,6000); // segurança
+  el.addEventListener('click',close);
+})();
