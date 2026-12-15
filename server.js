@@ -332,19 +332,23 @@ app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res)
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2200, temperature: 0.2, ...(think ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
       });
       const call = (model, think) => fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' }, body: mk(think), signal: AbortSignal.timeout(45000),
+        method: 'POST', headers: { 'x-goog-api-key': gkey, 'content-type': 'application/json' }, body: mk(think), signal: AbortSignal.timeout(28000),
       });
       let r, j;
       for (const model of models) {
-        r = await call(model, true);                       // sem "pensar" longo = muito mais rápido
-        if (r.status === 400) r = await call(model, false); // modelo que não aceita a opção
-        j = await r.json();
+        const t0 = Date.now();
+        try {
+          r = await call(model, true);                       // sem "pensar" longo = muito mais rápido
+          if (r.status === 400) r = await call(model, false); // modelo que não aceita a opção
+          j = await r.json();
+        } catch (e) { console.error('[gemini]', model, 'falhou', e.name, Date.now() - t0 + 'ms'); r = { ok: false, status: 504 }; continue; }
+        console.log('[gemini]', model, r.status, Date.now() - t0 + 'ms');
         if (r.ok) break;
-        console.error('[gemini]', model, r.status, JSON.stringify(j).slice(0, 200));
-        if (![429, 503, 404].includes(r.status)) break;
+        console.error('[gemini]', model, r.status, JSON.stringify(j).slice(0, 300));
+        if (![429, 503, 404, 500].includes(r.status)) break;
       }
       if (!r.ok) {
-        return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? 'Limite gratuito da IA atingido. Espera um minuto e tenta outra vez.' : 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' });
+        return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? 'Limite gratuito da IA atingido. Espera um minuto e tenta outra vez.' : r.status === 504 ? 'A IA demorou demais a responder. Tenta outra vez.' : r.status === 400 || r.status === 403 ? 'A chave da IA (GEMINI_API_KEY) foi recusada pelo Google. Verifica se está completa.' : 'O serviço de IA recusou o pedido. Tenta outra vez daqui a pouco.' });
       }
       text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((c) => c.text || '').join('');
     } else {
