@@ -136,3 +136,11 @@ body{background:transparent!important}
 @keyframes fflash{0%,100%{filter:none}30%{filter:drop-shadow(0 0 16px #00E67699)}}
 body.auth .wrap{padding-top:96px}
 @media(max-width:900px){.tnav{display:none}.top{padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;gap:10px}.tn{font-size:14px}.tbtn{padding:8px 12px;font-size:13px}.tbtn:not(.pri){display:none}body.auth .wrap{padding-top:84px}}
+/* ---- cabeçalho da app igual ao do login ---- */
+.hdr{position:fixed!important;left:0;right:0;top:0;border-bottom:0!important;background:linear-gradient(#0b0e14ee,#0b0e1400)!important;padding:calc(env(safe-area-inset-top) + 14px) 28px 14px!important;gap:26px!important;justify-content:flex-start!important}
+.hdr .hr{margin-left:auto}
+.hdr .tnav{display:none}
+main{padding-top:84px!important}
+.hdr .tnav a.on{color:#fff}.hdr .tnav a.on:after{transform:scaleX(1)}
+@media(min-width:900px){.hdr .tnav{display:flex}nav:has(#nav){display:none!important}#app{padding-bottom:30px!important}}
+@media(max-width:900px){.hdr{padding:calc(env(safe-area-inset-top) + 10px) 14px 10px!important;gap:10px!important;justify-content:space-between!important}main{padding-top:76px!important}}

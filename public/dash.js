@@ -274,12 +274,15 @@ function buildNav(){
   const n=$('nav');n.replaceChildren();n.append(el('div','pill'));
   const items=S.user&&S.user.role==='admin'?[...NAV.slice(0,4),['admin','Admin'],NAV[4]]:NAV;items.forEach(([k,l])=>{const b=el('button');b.dataset.k=k;b.innerHTML='<svg viewBox="0 0 24 24">'+ICON[k]+'</svg>';b.append(l);b.onclick=()=>go(k);n.append(b)});
   addEventListener('resize',movePill);
+  buildTop(items);
 }
+function buildTop(items){const t=$('tnav');if(!t)return;t.replaceChildren();items.forEach(([k,l])=>{const a=el('a');a.href='#';a.dataset.k=k;a.textContent=l;a.onclick=e=>{e.preventDefault();go(k)};if(S.tab===k)a.classList.add('on');t.append(a)})}
 function movePill(){const b=document.querySelector('#nav button.on'),p=document.querySelector('#nav .pill');if(!b||!p)return;p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px'}
 function go(k){
   S.tab=k;
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+k));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.querySelectorAll('#tnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===k));
   movePill();if(k==='perfil')renderPerfil();if(k==='chat'){chatUnread(false);const l=document.getElementById('chatList');if(l)l.scrollTop=l.scrollHeight}if(k==='admin')renderAdmin();window.scrollTo({top:0});
 }
 
