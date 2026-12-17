@@ -299,14 +299,14 @@ Contexto dado pelo utilizador (pode estar vazio): ativo="${clean(o.asset)}", tim
 Regras:
 - Lê os preços SÓ a partir do eixo de preços e das etiquetas visíveis na imagem. Nunca inventes valores. Se o eixo não for legível, devolve legivel=false.
 - Analisa: estrutura de mercado (HH/HL/LH/LL, BOS/CHoCH), tendência, suportes e resistências, zonas de oferta/procura, padrões de velas e de preço, e qualquer indicador visível (médias móveis, RSI, MACD, volume, Bollinger, etc.).
-- Só dás COMPRAR ou VENDER com pelo menos 3 confluências independentes e risco/retorno >= ao mínimo pedido. Caso contrário o sinal é ESPERAR e explicas que condição concreta daria entrada.
+- O utilizador quer SEMPRE uma direção clara. Dá COMPRAR ou VENDER sempre que o gráfico legível tenha um viés minimamente defensável (tendência, estrutura, nível). ESPERAR só é permitido se a imagem for ilegível ou o preço estiver mesmo no meio de um range sem qualquer viés; nesse caso usa em vez disso uma ordem limite (tipo_entrada=limite) no nível onde queres entrar e dá o plano completo. Se o setup é menos limpo, baixa a confiança e diz porquê em vez de dar ESPERAR.
 - O stop loss deve ficar do lado invalidado da estrutura (além do último swing/zona relevante), não um valor arbitrário.
 - A confiança (0-100) tem de ser honesta e conservadora: 80+ só em setups muito limpos. Se a imagem tem pouco contexto (poucas velas, sem timeframe), baixa a confiança e diz isso.
 - Usa SÓ as estratégias KING JOTTA abaixo. Escolhe a que melhor encaixa no gráfico (ou nenhuma) e preenche a checklist com true/false, de forma honesta: marca true apenas o que se vê claramente. O servidor calcula a pontuação e corta o sinal se as regras não passarem.
 ESTRATÉGIAS KING JOTTA:
 ${KJ.promptBlock()}
 - Método geral (price action com confluência: tendência + nível + sinal): 1) define a tendência pela estrutura; 2) marca os níveis (suportes, resistências, zonas) onde o preço já reagiu mais de uma vez; 3) só procura entrada quando uma vela de confirmação (rejeição, engolfo, pin bar, fecho além do nível) aparece num nível, a favor da tendência.
-- Prefere entrar em recuos/reteste de nível rompido, não a perseguir o preço longe do nível. Desconfia de rompimentos sem fecho claro (falsos rompimentos). No meio de um range, sem nível perto, o sinal é ESPERAR.
+- Prefere entrar em recuos/reteste de nível rompido, não a perseguir o preço longe do nível. Desconfia de rompimentos sem fecho claro (falsos rompimentos). No meio de um range, sem nível perto, propõe uma ordem limite no nível mais próximo a favor da tendência maior (não dês ESPERAR).
 - Tendência contra o sinal, vela de confirmação ausente ou alvo logo contra um nível forte contam como argumentos contra e baixam a confiança.
 - Propõe take profits no próximo nível real e sugere realizar parte em 1:1 e mover o stop para a entrada.
 - Entradas em ordem a mercado usam o preço atual visível; entradas limite usam um nível de reteste.
@@ -372,7 +372,7 @@ app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res)
     }
     const a = text.indexOf('{'), b = text.lastIndexOf('}');
     if (a < 0 || b < a) throw new Error('sem JSON');
-    res.json({ result: KJ.enforce(JSON.parse(text.slice(a, b + 1)), rrOf(req.body)) });
+    res.json({ result: KJ.enforce(JSON.parse(text.slice(a, b + 1)), rrOf(req.body), true) });
   } catch (e) {
     console.error('[analyze]', e.message);
     res.status(502).json({ error: 'Não consegui ler a resposta da IA. Tenta outra vez.' });

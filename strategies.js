@@ -63,7 +63,7 @@ function promptBlock() {
 }
 
 /* Regras duras aplicadas DEPOIS da IA. Devolve o resultado corrigido. */
-function enforce(r, rrMin) {
+function enforce(r, rrMin, soft) {
   const out = { ...r };
   const sinal = ['COMPRAR', 'VENDER', 'ESPERAR'].includes(out.sinal) ? out.sinal : 'ESPERAR';
   const cut = (why) => {
@@ -73,6 +73,7 @@ function enforce(r, rrMin) {
     if (!out.o_que_esperar) out.o_que_esperar = 'Espera que uma estratégia KJ fique completa: ' + why;
     return out;
   };
+  const weak = (why, cap) => { out.contra = [...(Array.isArray(out.contra) ? out.contra : []), why]; out.confianca = Math.min(+out.confianca || 0, cap); return null; };
   const st = order(out.estrategia && out.estrategia.id);
   if (st && out.estrategia && out.estrategia.checklist) {
     const ck = out.estrategia.checklist;
@@ -82,8 +83,9 @@ function enforce(r, rrMin) {
   out.sinal = sinal;
   if (out.legivel === false) out.problema_imagem = ((out.problema_imagem || 'A imagem não tem informação suficiente.') + ' Dica: usa uma print do teu gráfico real, com o eixo de preços (números do lado direito) visível.').slice(0, 400);
   if (sinal === 'ESPERAR') return out;
-  if (!st) return cut('Nenhuma estratégia KJ aplicável a este gráfico.');
-  if (out.score < st.min) return cut(`${st.nome}: pontuação ${out.score}/${st.min} (regras incompletas).`);
+  let soften = false;
+  if (!st) { if (!soft) return cut('Nenhuma estratégia KJ aplicável a este gráfico.'); soften = true; out.estrategia_nome = 'Viés técnico (sem estratégia KJ completa)'; weak('Nenhuma estratégia KJ completa: entrada de risco maior, usa tamanho reduzido.', 55); }
+  else if (out.score < st.min) { if (!soft) return cut(`${st.nome}: pontuação ${out.score}/${st.min} (regras incompletas).`); soften = true; weak(`${st.nome}: pontuação ${out.score}/${st.min}, regras incompletas. Entrada de risco maior, usa tamanho reduzido.`, 55); }
   const e = +out.entrada, s = +out.stop_loss, tps = (out.take_profits || []).map(Number).filter((x) => isFinite(x));
   if (![e, s].every(isFinite) || !tps.length) return cut('Plano incompleto (entrada, stop ou alvos em falta).');
   const long = sinal === 'COMPRAR';
@@ -92,8 +94,8 @@ function enforce(r, rrMin) {
   const risk = Math.abs(e - s), reward = Math.abs(tps[tps.length - 1] - e);
   const rr = risk > 0 ? reward / risk : 0;
   out.risco_retorno = Math.round(rr * 100) / 100;
-  if (rr < rrMin) return cut(`Risco/retorno ${out.risco_retorno} abaixo do mínimo ${rrMin}.`);
-  out.confianca = Math.min(+out.confianca || 0, Math.max(30, Math.round(out.score - 5)));
+  if (rr < rrMin) { if (!soft) return cut(`Risco/retorno ${out.risco_retorno} abaixo do mínimo ${rrMin}.`); weak(`Risco/retorno ${out.risco_retorno} abaixo do mínimo ${rrMin}.`, 50); }
+  if (!soften) out.confianca = Math.min(+out.confianca || 0, Math.max(30, Math.round(out.score - 5)));
   return out;
 }
 

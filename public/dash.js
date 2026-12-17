@@ -53,14 +53,14 @@ const drop=$('drop'),file=$('file'),prev=$('prev'),imgbox=$('imgbox'),go_=$('run
 function showErr(m){err.textContent=m;err.style.display=m?'block':'none'}
 function segBind(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));opt[key]=b.dataset.v})}
 segBind('segStyle','style');segBind('segRR','rr');
-async function setImage(f){return;
+async function setImage(f){
   if(!f||!f.type.startsWith('image/'))return;showErr('');
   try{const bmp=await createImageBitmap(f);const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));prev.src=URL.createObjectURL(blob);imgbox.style.display='block';drop.style.display='none';go_.disabled=false}
   catch(e){showErr('Não consegui ler essa imagem. Tenta PNG ou JPG.')}
 }
 drop.onclick=()=>file.click();file.onchange=()=>setImage(file.files[0]);
-$('rm').onclick=()=>{blob=null;imgbox.style.display='none';drop.style.display='block';go_.disabled=true;out.replaceChildren();file.value=''};
+$('rm').onclick=()=>{blob=null;imgbox.style.display='none';drop.style.display='block';chk();out.replaceChildren();file.value=''};
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('on')}));
 drop.addEventListener('drop',e=>setImage(e.dataTransfer.files[0]));
@@ -130,7 +130,7 @@ function render(r,imgUrl){
 }
 async function thumbOf(b){try{const bmp=await createImageBitmap(b);const s=180/bmp.width;const c=document.createElement('canvas');c.width=180;c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.55)}catch(e){return null}}
 const MSGS=['A obter as velas reais…','A mapear suportes e resistências…','A testar as estratégias KJ…'];
-const chk=()=>{go_.disabled=!($('asset').value.trim()&&$('tf').value.trim())};
+const chk=()=>{go_.disabled=!(blob||($('asset').value.trim()&&$('tf').value.trim()))};
 ['input','change'].forEach(ev=>{$('asset').addEventListener(ev,chk);$('tf').addEventListener(ev,chk)});['chAsset','chTf'].forEach(id=>$(id).addEventListener('click',()=>setTimeout(chk,0)));setTimeout(chk,300);
 function candleChart(r){
   const V=(r.velas||[]).slice(-45);if(V.length<5)return null;
@@ -150,16 +150,18 @@ function thumbFromCandles(r){
   return c.toDataURL('image/jpeg',0.7);
 }
 go_.onclick=async()=>{
-  const asset=$('asset').value.trim(),tf=$('tf').value.trim();if(!asset||!tf)return;
-  showErr('');go_.disabled=true;go_.classList.add('busy');go_.textContent='A ANALISAR…';
-  let i=0;statusEl.textContent=MSGS[0];msgTimer=setInterval(()=>{i=(i+1)%MSGS.length;statusEl.textContent=MSGS[i]},1200);
+  const asset=$('asset').value.trim(),tf=$('tf').value.trim(),my=blob;if(!my&&!(asset&&tf))return;
+  showErr('');go_.disabled=true;go_.classList.add('busy');go_.textContent='A ANALISAR…';if(my)imgbox.classList.add('scan');
+  const M=my?['A ler o eixo de preços…','A mapear suportes e resistências…','A testar as estratégias KJ…','A calcular entrada, stop e alvos…']:MSGS;
+  let i=0;statusEl.textContent=M[0];msgTimer=setInterval(()=>{i=(i+1)%M.length;statusEl.textContent=M[i]},2000);
   try{
-    const rr=await post('/api/signal',{asset,tf,style:opt.style,rr:opt.rr});if(!rr.ok){showErr(rr.d.error||'Falhou a análise. Tenta outra vez.');return}
-    const r=rr.d.result;render(r);savePrefs({last:{asset,tf,style:opt.style,rr:opt.rr}});
-    await safe(()=>analysesC.add({t:Date.now(),r:{...r,velas:undefined},thumb:thumbFromCandles(r)}));
+    const rr=my?await post('/api/analyze',{lang:(typeof kjLang==='function'?kjLang():'pt'),image:await blobToDataUrl(my),asset,tf,style:opt.style,rr:opt.rr}):await post('/api/signal',{asset,tf,style:opt.style,rr:opt.rr});
+    if(!rr.ok){showErr(rr.d.error||'Falhou a análise. Tenta outra vez.');return}
+    const r=rr.d.result;render(r,my?URL.createObjectURL(my):undefined);savePrefs({last:{asset,tf,style:opt.style,rr:opt.rr}});
+    if(r.legivel!==false){const th=my?await thumbOf(my):thumbFromCandles(r);await safe(()=>analysesC.add({t:Date.now(),r:{...r,velas:undefined},thumb:th}))}
     out.scrollIntoView({behavior:'smooth'});
-  }catch(e){showErr('Falhou a análise'+(e&&e.message?': '+e.message:'')+'. Tenta outra vez.')}
-  finally{clearInterval(msgTimer);statusEl.textContent='';go_.classList.remove('busy');go_.textContent='ANALISAR AGORA';chk()}
+  }catch(e){showErr(e&&e.code==='rate_limited'?'Limite atingido. Tenta daqui a uns minutos.':'Falhou a análise'+(e&&e.message?': '+e.message:'')+'. Tenta outra vez.')}
+  finally{clearInterval(msgTimer);statusEl.textContent='';imgbox.classList.remove('scan');go_.classList.remove('busy');go_.textContent='ANALISAR GRÁFICO';chk()}
 };
 
 /* ===== aviso, guarda diária e tiras ===== */
