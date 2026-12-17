@@ -53,7 +53,7 @@ const drop=$('drop'),file=$('file'),prev=$('prev'),imgbox=$('imgbox'),go_=$('run
 function showErr(m){err.textContent=m;err.style.display=m?'block':'none'}
 function segBind(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));opt[key]=b.dataset.v})}
 segBind('segStyle','style');segBind('segRR','rr');
-async function setImage(f){
+async function setImage(f){return;
   if(!f||!f.type.startsWith('image/'))return;showErr('');
   try{const bmp=await createImageBitmap(f);const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));prev.src=URL.createObjectURL(blob);imgbox.style.display='block';drop.style.display='none';go_.disabled=false}
@@ -123,23 +123,43 @@ function render(r,imgUrl){
   else if(r.o_que_esperar){const w=el('div','wait');w.append(el('span','','O que esperar para entrar'),el('div','',r.o_que_esperar));res.append(w)}
   const vis=el('div','vis');const lad=sig!=='ESPERAR'?ladder(r):null;
   if(lad){const b=el('div','box');b.append(el('h3','','Mapa de níveis'),lad,el('div','note','Esquema proporcional aos preços lidos. Vermelho = risco, verde = alvo.'));vis.append(b)}
-  if(imgUrl){const b=el('div','box');b.append(el('h3','','Gráfico analisado'));const im=el('img','shot');im.src=imgUrl;im.alt='Gráfico analisado';b.append(im);vis.append(b)}
+  const cc=candleChart(r);if(cc){const b=el('div','box');b.append(el('h3','','Gráfico analisado'),cc);vis.append(b)}else if(imgUrl){const b=el('div','box');b.append(el('h3','','Gráfico analisado'));const im=el('img','shot');im.src=imgUrl;im.alt='Gráfico analisado';b.append(im);vis.append(b)}
   if(vis.children.length){if(vis.children.length===1)vis.style.gridTemplateColumns='1fr';res.append(vis)}
   const two=el('div','vis');two.append(bx('Tendência e estrutura',[r.tendencia,r.estrutura].filter(Boolean)),bx('Padrões e indicadores',[...(r.padroes||[]),...(r.indicadores||[])]),bx('Confluências a favor',r.confluencias,'pro'),bx('Fatores contra e riscos',r.contra,'con'));res.append(two);
   if(r.invalidacao)res.append(bx('Invalidação do setup',[r.invalidacao]));
 }
 async function thumbOf(b){try{const bmp=await createImageBitmap(b);const s=180/bmp.width;const c=document.createElement('canvas');c.width=180;c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.55)}catch(e){return null}}
-const MSGS=['A ler o eixo de preços…','A mapear suportes e resistências…','A identificar a estrutura de mercado…','A procurar confluências…','A calcular entrada, stop e alvos…'];
+const MSGS=['A obter as velas reais…','A mapear suportes e resistências…','A testar as estratégias KJ…'];
+const chk=()=>{go_.disabled=!($('asset').value.trim()&&$('tf').value.trim())};
+['input','change'].forEach(ev=>{$('asset').addEventListener(ev,chk);$('tf').addEventListener(ev,chk)});['chAsset','chTf'].forEach(id=>$(id).addEventListener('click',()=>setTimeout(chk,0)));setTimeout(chk,300);
+function candleChart(r){
+  const V=(r.velas||[]).slice(-45);if(V.length<5)return null;
+  const W=360,H=210,P=8,R=44,lv=[...(r.suportes||[]).slice(0,2),...(r.resistencias||[]).slice(0,2)],ex=[r.entrada,r.stop_loss,...(r.take_profits||[]).slice(0,1)].filter(x=>typeof x==='number');
+  const all=V.flatMap(x=>[x[2],x[3]]).concat([r.entrada,r.stop_loss].filter(x=>typeof x==='number'));let hi=Math.max(...all),lo=Math.min(...all);const pad=(hi-lo)*.06||1;hi+=pad;lo-=pad;
+  const y=p=>P+(hi-p)/(hi-lo)*(H-2*P),n=V.length,cw=(W-R-P)/n,x=i=>P+i*cw+cw/2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
+  const line=(p,c,t,d)=>{if(typeof p!=='number'||p<lo||p>hi)return;s+=`<line x1="${P}" x2="${W-R}" y1="${y(p).toFixed(1)}" y2="${y(p).toFixed(1)}" stroke="${c}" stroke-width="1" ${d?'stroke-dasharray="4 3"':''} opacity=".85"/><text x="${W-R+3}" y="${(y(p)+3).toFixed(1)}" fill="${c}" font-size="8.5" font-family="monospace">${t} ${fmtP(p)}</text>`};
+  lv.forEach(p=>line(p,'#8a95a8','Nív',1));line(r.entrada,'#4f8cff','Ent');line(r.stop_loss,'#FF3B69','SL');(r.take_profits||[]).slice(0,1).forEach(p=>line(p,'#00E676','TP1'));
+  V.forEach((c,i)=>{const up=c[4]>=c[1],col=up?'#00E676':'#FF3B69',top=y(Math.max(c[1],c[4])),bot=y(Math.min(c[1],c[4]));s+=`<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(c[2]).toFixed(1)}" y2="${y(c[3]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x(i)-cw*.35).toFixed(1)}" y="${top.toFixed(1)}" width="${(cw*.7).toFixed(1)}" height="${Math.max(1,bot-top).toFixed(1)}" fill="${col}"/>`});
+  const d=document.createElement('div');d.innerHTML=s+'</svg>';return d;
+}
+function thumbFromCandles(r){
+  const V=(r.velas||[]).slice(-40);if(V.length<5)return null;const c=document.createElement('canvas');c.width=180;c.height=110;const g=c.getContext('2d');g.fillStyle='#10151f';g.fillRect(0,0,180,110);
+  const hi=Math.max(...V.map(x=>x[2])),lo=Math.min(...V.map(x=>x[3])),y=p=>6+(hi-p)/((hi-lo)||1)*98,w=168/V.length;
+  V.forEach((k,i)=>{g.strokeStyle=g.fillStyle=k[4]>=k[1]?'#00E676':'#FF3B69';const X=6+i*w+w/2;g.beginPath();g.moveTo(X,y(k[2]));g.lineTo(X,y(k[3]));g.stroke();const t=y(Math.max(k[1],k[4])),b=y(Math.min(k[1],k[4]));g.fillRect(X-w*.3,t,w*.6,Math.max(1,b-t))});
+  return c.toDataURL('image/jpeg',0.7);
+}
 go_.onclick=async()=>{
-  if(!blob)return;showErr('');go_.disabled=true;go_.classList.add('busy');go_.textContent='A ANALISAR…';imgbox.classList.add('scan');
-  let i=0;statusEl.textContent=MSGS[0];msgTimer=setInterval(()=>{i=(i+1)%MSGS.length;statusEl.textContent=MSGS[i]},2200);const my=blob;
+  const asset=$('asset').value.trim(),tf=$('tf').value.trim();if(!asset||!tf)return;
+  showErr('');go_.disabled=true;go_.classList.add('busy');go_.textContent='A ANALISAR…';
+  let i=0;statusEl.textContent=MSGS[0];msgTimer=setInterval(()=>{i=(i+1)%MSGS.length;statusEl.textContent=MSGS[i]},1200);
   try{
-    const image=await blobToDataUrl(my);const rr=await post('/api/analyze',{lang:(typeof kjLang==='function'?kjLang():'pt'),image,asset:$('asset').value,tf:$('tf').value,style:opt.style,rr:opt.rr});if(!rr.ok){showErr(rr.d.error||'Falhou a análise. Tenta outra vez.');return}const r=rr.d.result;
-    render(r,URL.createObjectURL(my));savePrefs({last:{asset:$('asset').value.trim(),tf:$('tf').value.trim(),style:opt.style,rr:opt.rr}});
-    if(r.legivel!==false){const th=await thumbOf(my);await safe(()=>analysesC.add({t:Date.now(),r,thumb:th}));}
+    const rr=await post('/api/signal',{asset,tf,style:opt.style,rr:opt.rr});if(!rr.ok){showErr(rr.d.error||'Falhou a análise. Tenta outra vez.');return}
+    const r=rr.d.result;render(r);savePrefs({last:{asset,tf,style:opt.style,rr:opt.rr}});
+    await safe(()=>analysesC.add({t:Date.now(),r:{...r,velas:undefined},thumb:thumbFromCandles(r)}));
     out.scrollIntoView({behavior:'smooth'});
-  }catch(e){showErr(e&&e.code==='rate_limited'?'Limite atingido. Tenta daqui a uns minutos.':'Falhou a análise'+(e&&e.message?': '+e.message:'')+'. Tenta outra vez.')}
-  finally{clearInterval(msgTimer);statusEl.textContent='';imgbox.classList.remove('scan');go_.disabled=!blob;go_.classList.remove('busy');go_.textContent='ANALISAR GRÁFICO'}
+  }catch(e){showErr('Falhou a análise'+(e&&e.message?': '+e.message:'')+'. Tenta outra vez.')}
+  finally{clearInterval(msgTimer);statusEl.textContent='';go_.classList.remove('busy');go_.textContent='ANALISAR AGORA';chk()}
 };
 
 /* ===== aviso, guarda diária e tiras ===== */

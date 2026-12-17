@@ -379,6 +379,20 @@ app.post('/api/analyze', requireAuth, limit('an', 120, 3600e3), async (req, res)
   }
 });
 
+/* ---------- sinais por regras (velas reais, sem IA) ---------- */
+const MK = require('./market'), ENG = require('./engine');
+app.post('/api/signal', requireAuth, limit('sig', 240, 3600e3), async (req, res) => {
+  try {
+    const d = await MK.getCandles(req.body && req.body.asset, req.body && req.body.tf);
+    res.json({ result: ENG.analyze(d.candles, { rr: rrOf(req.body || {}), label: d.label, tf: d.tf }) });
+  } catch (e) {
+    if (e.code === 'asset' || e.code === 'tf') return res.status(400).json({ error: e.message });
+    if (e.code === 'feed') return res.status(502).json({ error: e.message });
+    console.error('[signal]', e.stack || e.message);
+    res.status(500).json({ error: 'Não consegui analisar agora. Tenta outra vez.' });
+  }
+});
+
 /* ---------- páginas ---------- */
 const PUB = path.join(__dirname, 'public');
 

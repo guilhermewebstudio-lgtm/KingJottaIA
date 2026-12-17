@@ -25,29 +25,29 @@
   </header>
   <main>
 <section class="scr" id="s-analisar">
-      <div><div class="h1" id="hello">Olá</div><div class="sub">Mete a print do gráfico e recebe o plano de trade.</div></div>
+      <div><div class="h1" id="hello">Olá</div><div class="sub">Escolhe o ativo e o timeframe e recebe o plano de trade.</div></div>
       <div id="notice"></div>
       <div id="todo"></div>
       <div id="guard"></div>
       <div class="strip" id="strip"></div>
       <div class="cd">
-        <div class="cd-h"><b>Análise por IA</b><span>PRINT → PLANO</span></div>
+        <div class="cd-h"><b>Sinais KING JOTTA</b><span>VELAS REAIS</span></div>
         <div class="cd-b">
-          <div class="drop" id="drop">
+          <div class="drop" id="drop" hidden style="display:none">
             <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#03130a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
             <b>Larga a print do gráfico aqui</b><span>ou toca para escolher · Ctrl+V para colar</span>
           </div>
           <input type="file" id="file" accept="image/*" hidden>
-          <div class="imgbox" id="imgbox"><button class="rm" id="rm">Trocar</button><img id="prev" alt="Gráfico carregado"></div>
+          <div class="imgbox" id="imgbox" hidden style="display:none"><button class="rm" id="rm">Trocar</button><img id="prev" alt="Gráfico carregado"></div>
           <div class="row2" style="margin-top:14px">
-            <div class="f"><label for="asset">Ativo (opcional)</label><input id="asset" placeholder="EURUSD, BTCUSDT…" autocomplete="off"><div class="chips" id="chAsset"></div></div>
-            <div class="f"><label for="tf">Timeframe (opcional)</label><input id="tf" placeholder="1m, 5m, 1h…" autocomplete="off"><div class="chips" id="chTf"></div></div>
+            <div class="f"><label for="asset">Ativo</label><input id="asset" placeholder="EURUSD, BTCUSDT…" autocomplete="off"><div class="chips" id="chAsset"></div></div>
+            <div class="f"><label for="tf">Timeframe</label><input id="tf" placeholder="5m, 15m, 1h, 4h, 1D" autocomplete="off"><div class="chips" id="chTf"></div></div>
           </div>
           <div class="row2" style="margin-top:14px">
             <div class="f"><label>Estilo</label><div class="seg" id="segStyle"><button data-v="scalp">Scalp</button><button data-v="day" class="on">Day</button><button data-v="swing">Swing</button></div></div>
             <div class="f"><label>R:R mínimo</label><div class="seg" id="segRR"><button data-v="1.5">1.5</button><button data-v="2" class="on">2</button><button data-v="3">3</button></div></div>
           </div>
-          <button class="btn full" id="runBtn" style="margin-top:16px;padding:16px;font-size:15px" disabled>ANALISAR GRÁFICO</button>
+          <button class="btn full" id="runBtn" style="margin-top:16px;padding:16px;font-size:15px" disabled>ANALISAR AGORA</button>
           <div class="status" id="status"></div>
           <div class="err" id="err"></div>
         </div>

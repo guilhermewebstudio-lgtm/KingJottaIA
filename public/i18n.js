@@ -8,6 +8,7 @@ const FLAG={
  fr:'<svg viewBox="0 0 24 16"><rect width="24" height="16" rx="3" fill="#fff"/><path d="M0 3a3 3 0 013-3h5v16H3a3 3 0 01-3-3z" fill="#1f3f9a"/><path d="M16 0h5a3 3 0 013 3v10a3 3 0 01-3 3h-5z" fill="#d4202e"/></svg>'};
 const D={
 en:{
+'Sinais KING JOTTA':"KING JOTTA signals",'VELAS REAIS':"LIVE CANDLES",'Ativo':"Asset",'Timeframe':"Timeframe",'ANALISAR AGORA':"ANALYZE NOW",'Escolhe o ativo e o timeframe e recebe o plano de trade.':"Choose the asset and timeframe and get your trade plan.",'A obter as velas reais…':"Fetching live candles…",'A testar as estratégias KJ…':"Testing the KJ strategies…",
 'Configura a tua banca para teres limites diários e o tamanho certo de cada posição.':'Set up your bankroll to get daily limits and the right size for each position.',
 'Funcionalidades':'Features','Estratégias':'Strategies','Como funciona':'How it works','Entrar':'Sign in','Criar conta':'Sign up','ENTRAR':'SIGN IN','CRIAR CONTA':'CREATE ACCOUNT',
 'Lê o gráfico.':'Read the chart.','Decide com disciplina.':'Decide with discipline.',
@@ -31,6 +32,7 @@ en:{
 'COMPRAR':'BUY','VENDER':'SELL','ESPERAR':'WAIT','Entrada':'Entry','Stop':'Stop','Tendência e estrutura':'Trend and structure','Padrões e indicadores':'Patterns and indicators','Confluências a favor':'Confluences in favor','Contra o setup':'Against the setup',
 'Falhou a análise. Tenta outra vez.':'Analysis failed. Try again.','A IA demorou demais a responder. Tenta outra vez.':'The AI took too long to respond. Try again.'},
 es:{
+'Sinais KING JOTTA':"Señales KING JOTTA",'VELAS REAIS':"VELAS REALES",'Ativo':"Activo",'Timeframe':"Timeframe",'ANALISAR AGORA':"ANALIZAR AHORA",'Escolhe o ativo e o timeframe e recebe o plano de trade.':"Elige el activo y el timeframe y recibe tu plan de trade.",'A obter as velas reais…':"Obteniendo velas reales…",'A testar as estratégias KJ…':"Probando las estrategias KJ…",
 'Configura a tua banca para teres limites diários e o tamanho certo de cada posição.':'Configura tu banca para tener límites diarios y el tamaño correcto de cada posición.',
 'Funcionalidades':'Funciones','Estratégias':'Estrategias','Como funciona':'Cómo funciona','Entrar':'Entrar','Criar conta':'Crear cuenta','ENTRAR':'ENTRAR','CRIAR CONTA':'CREAR CUENTA',
 'Lê o gráfico.':'Lee el gráfico.','Decide com disciplina.':'Decide con disciplina.',
@@ -54,6 +56,7 @@ es:{
 'COMPRAR':'COMPRAR','VENDER':'VENDER','ESPERAR':'ESPERAR','Entrada':'Entrada','Tendência e estrutura':'Tendencia y estructura','Padrões e indicadores':'Patrones e indicadores','Confluências a favor':'Confluencias a favor','Contra o setup':'En contra del setup',
 'Falhou a análise. Tenta outra vez.':'El análisis falló. Inténtalo otra vez.','A IA demorou demais a responder. Tenta outra vez.':'La IA tardó demasiado. Inténtalo otra vez.'},
 fr:{
+'Sinais KING JOTTA':"Signaux KING JOTTA",'VELAS REAIS':"BOUGIES RÉELLES",'Ativo':"Actif",'Timeframe':"Timeframe",'ANALISAR AGORA':"ANALYSER MAINTENANT",'Escolhe o ativo e o timeframe e recebe o plano de trade.':"Choisis l'actif et le timeframe et reçois ton plan de trade.",'A obter as velas reais…':"Récupération des bougies réelles…",'A testar as estratégias KJ…':"Test des stratégies KJ…",
 'Configura a tua banca para teres limites diários e o tamanho certo de cada posição.':'Configure ta bankroll pour avoir des limites quotidiennes et la bonne taille de chaque position.',
 'Funcionalidades':'Fonctionnalités','Estratégias':'Stratégies','Como funciona':'Comment ça marche','Entrar':'Connexion','Criar conta':'Créer un compte','ENTRAR':'SE CONNECTER','CRIAR CONTA':'CRÉER LE COMPTE',
 'Lê o gráfico.':'Lis le graphique.','Decide com disciplina.':'Décide avec discipline.',
